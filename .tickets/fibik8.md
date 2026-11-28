@@ -14,3 +14,7 @@ Step 2.1b of design/RENOVATION_PLAN.md (Phase 2). Found by 0.3a on DBR 16.4 LTS 
 Fix: find why the explicit handler was added (git blame/history), then reach the same behaviour without JDK internals (for example `HttpURLConnection` via the JDK's default handler obtained through a public API, or an HTTP client) — or, if no public route exists, add the exports to the documented cluster configuration and to the `spark-submit` defaults. Test: a unit test that builds a URL through `resolveUrl` on JDK 17 without the flags; then 0.3a's training suite passes on DBR 16.4 with `JAVA_OPTIONS=` (empty).
 
 Done = the Verify condition holds; then tk note + tk close.
+
+## Note 2026-11-28T22:14:59Z
+
+ADR-005 decision 5: done includes a Databricks training run on the renovated artifact with JAVA_OPTIONS='' and dropping the default --add-exports from ci/databricksTests/run_databricks.sh (keep it opt-in for the 3.46.0.6 release).
