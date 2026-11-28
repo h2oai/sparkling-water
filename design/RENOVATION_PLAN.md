@@ -55,11 +55,13 @@ Rules for every step:
   Spark Connect out of scope; AWS/GCP best-effort. Verify: `design/adr/ADR-005-*.md` merged and linked from this plan.
   Done: [ADR-005](adr/ADR-005-supported-databricks-mode.md).
 - **0.6 ADR-003 Flow UI + ADR-004 REPL removal contract.** Remove `ProxyStarter`, `water/webserver/jetty9/*`,
-  `backend/api/*`, the `repl` module and `core`'s driver-side Jetty 9 dependencies. API contract: `H2OContext.flowURL`
-  and `openFlow` (Scala, Python, R) throw `UnsupportedOperationException` with a pointer to the migration guide;
-  `H2OClusterInfo` loses `flowURL`; proxy-only options (`spark.ext.h2o.flow.ip/port`, proxy login, `repl.*`) are removed;
-  options forwarded to H2O nodes (`flow.dir`, extra HTTP headers) stay. Replacement out of scope.
+  `backend/api/*`, the `repl` module and `core`'s own Jetty 9 dependencies. PySparkling and rsparkling connect to the
+  H2O leader directly. API contract: `H2OContext.flowURL` and `openFlow` (Scala, Python, R) throw
+  `UnsupportedOperationException` with a pointer to the migration guide; `H2OClusterInfo` loses `flowURL`; proxy-only
+  options (`flow.proxy.*`, `client.flow.baseurl.override`, `proxy.login.only`, AES login module, `repl.*`) are removed;
+  options forwarded to H2O nodes (`flow.dir`, extra HTTP headers, login) stay. Replacement out of scope.
   Verify: `design/adr/ADR-003-*.md` and `ADR-004-*.md` merged and linked from this plan.
+  Done: [ADR-003](adr/ADR-003-remove-flow-proxy.md), [ADR-004](adr/ADR-004-remove-repl.md).
 - **0.7 ADR-001 H2O-3 line and JDK 21.** `∥` Options: 3.46.0.6 OSS + `sys.ai.h2o.debug.allowJavaVersions=21` set by
   Sparkling Water in the executor before `H2OStarter.start`; H2O-3 Secure with Java 21; external backend only on DBR 18/19.
   Needed before M3, not before M1/M2 (both are JDK 17). Ticket 4.5 is rewritten from the chosen option when this closes.
@@ -114,13 +116,15 @@ Scoring lane first (1.1–1.12), then training-only removals and ports (1.13–1
   setuptools removed, so released PySparkling fails at import (found by 0.2a). Use `importlib.metadata` in the
   `py-scoring` initializer; remove the `setuptools<80` pin from `run_local.sh`. Verify: scoring `testPython`; `run_local.sh` green.
 - **1.13 Remove the REPL module.** `settings.gradle`, `core`/`utils`/`assembly` project references, `H2OConf` interpreter
-  options and defaults, `spark.ext.h2o.repl.*`, delete `core/.../backend/api/scalainterpreter/*` and its tests (they
-  import the repl), REPL docs. Verify: `./gradlew :sparkling-water-core:test` + build gate.
+  options and defaults, `spark.ext.h2o.repl.*`, `spark.repl.class.outputDir` in `checkSparkConf`, delete
+  `core/.../backend/api/scalainterpreter/*` and its tests (they import the repl), the dummy `/3/scalaint` handler in
+  `extensions`, REPL docs (ADR-004). Verify: `./gradlew :sparkling-water-core:test` + build gate.
 - **1.14 Remove the driver Flow proxy and servlets.** Delete `ProxyStarter`, `water/webserver/jetty9/*`, the rest of
   `backend/api/*`, proxy-only tests (`LdapProxyOnlyModeAuthTestSuite`, `LdapAuthTestSuite`,
   `LdapAesEncryptedBindPasswordLoginModuleSuite`, SSL-proxy suites), driver Jetty 9 dependencies in `core/build.gradle`
-  (H2O's own `h2o-jetty-9` transitive stays). Node-forwarded `flow.*` options stay. Verify: `:sparkling-water-core:test`;
-  `H2OContextTestSuite` asserts no driver Jetty server is started.
+  (H2O's own `h2o-jetty-9` transitive stays). PySparkling and rsparkling connect the h2o clients to the H2O leader
+  instead of `h2oLocalClientIp/Port`; proxy-only options go, node-forwarded ones stay (ADR-003). Verify: `:sparkling-water-core:test
+  :sparkling-water-py:testPython :sparkling-water-r:test`; `H2OContextTestSuite` asserts no driver Jetty server is started.
 - **1.15 Remove Flow exposure from the public API and UI.** `flowURL`/`openFlow` throw per ADR-003 in Scala, Python, R;
   `H2OClusterInfo` and `SparklingWaterInfoPage` lose the Flow link; `AzureDatabricksUtils` loses proxy-URL logic;
   docs and examples. Verify: `:sparkling-water-core:test :sparkling-water-py:testPython :sparkling-water-r:test`.
