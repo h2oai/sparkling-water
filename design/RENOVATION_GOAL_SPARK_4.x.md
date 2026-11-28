@@ -46,10 +46,12 @@ Consequences:
 - **Scoring before training inside every milestone.** `scoring` + `py-scoring` are ported and verified on the
   milestone's runtime first (no `H2OContext` needed), then `core`/`ml`. A milestone is "scoring-complete" before it is
   "training-complete".
-- **Dedicated access mode only.** Standard (shared) and serverless compute run Spark Connect and forbid RDD APIs,
-  `sparkContext` in Scala, custom JARs/`spark.jars`, driver/executor JVM options (DBR 19+), and R. Sparkling Water
-  depends on all of these (RDD-pinned conversions, Spark RPC, Py4J `_jvm`). ADR-005 becomes "Databricks dedicated
-  classic compute only; Spark Connect/serverless out of scope", stated prominently in docs.
+- **Dedicated access mode only.** Standard (shared) access mode forbids RDD APIs and `sparkContext` in Scala, allows
+  JAR and Maven libraries only through an admin allowlist, and from DBR 19 rejects JVM options and `spark.jars`.
+  Serverless compute supports only Spark Connect APIs (no RDDs, no Maven coordinates, JARs only as job tasks). Sparkling
+  Water depends on `SparkContext`, RDD-pinned conversions, Spark RPC and Py4J `_jvm`. ADR-005 makes "Azure Databricks
+  dedicated classic compute only; standard, serverless and Spark Connect out of scope" the supported mode, stated
+  prominently in docs.
 - `AzureDatabricksUtils` recognises Azure only (`spark.databricks.cloudProvider == Azure`), which matches the primary
   target. Generalising to AWS/GCP (`spark.databricks.clusterUsageTags.*`) is secondary; after the Flow proxy is removed
   the class only tunes timeouts.
@@ -302,7 +304,7 @@ Grouped by module; file paths relative to repo root. Counts are from grep on 202
   2026-11-10); 4.0, 4.1, 4.2, 4.3 as per-minor artifacts from one source tree, each added only when its build is green.
 - ADR-003: Flow UI: remove the driver-side proxy and extension servlets from the Spark 4 line (replacement out of scope).
 - ADR-004: Embedded Scala REPL: drop (only consumer is the Flow Scala cell).
-- ADR-005: Azure Databricks dedicated (classic) compute is the supported mode; standard/serverless and Spark Connect are
+- [ADR-005](adr/ADR-005-supported-databricks-mode.md): Azure Databricks dedicated (classic) compute is the supported mode; standard/serverless and Spark Connect are
   out of scope; AWS/GCP Databricks are best-effort.
 
 **Phases 1–5** are maintained in `design/RENOVATION_PLAN.md` (narrative) and as `tk` tickets in `.tickets/`

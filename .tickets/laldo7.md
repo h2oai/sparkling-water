@@ -16,3 +16,7 @@ Done = the Verify condition holds; then tk note + tk close.
 ## Note 2026-11-21T02:21:10Z
 
 Compare each CI run's phase timings with design/baseline-timings/ (from 0.3a) and flag regressions beyond a tolerance.
+
+## Note 2026-11-28T22:14:59Z
+
+ADR-005: CI decides runtime support (ADR-002 minor + green CI), scoring and training tracked separately per DBR; add H2OMOJOPipelineModel and scoring on autoscaling to make them supported; after 2.1b run training with JAVA_OPTIONS=''.
