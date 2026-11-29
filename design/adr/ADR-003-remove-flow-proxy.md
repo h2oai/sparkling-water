@@ -82,15 +82,17 @@ not affected. H2O 3.46.0.6 declares Jetty 9.4.11 for `h2o-jetty-9`; `core/build.
 
 ## Consequences
 
-- PySparkling and rsparkling need the driver to reach the H2O leader's port. That already holds wherever the Scala
-  client works, including Azure Databricks. Clusters that only exposed the driver need a network change; the migration
-  guide (step 5.9) says so.
+- The Python or R client process itself, not only the Spark driver JVM, must reach the H2O leader's port. On Azure
+  Databricks both run on the driver node, where the Scala client already reaches the leader. A client that reached
+  only the exposed driver (a remote sparklyr session, a remote Jupyter kernel) needs a network change; the migration
+  guide (step 5.9) states this requirement.
 - `proxy.login.only` users configure the login on the H2O nodes instead; the migration guide shows how. Their old
   proxy credentials are not reused as node credentials.
 - Users can no longer open Flow through Sparkling Water. The H2O nodes may still serve H2O-3's own Flow at the leader
   address; it is neither advertised nor supported.
-- Apart from the in-driver H2O node in local mode, the driver opens no port and has no servlet code, so the Spark 4
-  `jakarta` move only touches the Spark UI page (`SparklingWaterInfoPage`).
+- The standalone Flow proxy and its servlets are gone. The driver still serves the Spark UI page
+  (`SparklingWaterInfoPage`) and, in local mode, the in-driver H2O node's REST port; the Spark 4 `jakarta` move
+  touches only that UI page.
 - Tests: cases that only exercise the proxy are deleted (`LdapProxyOnlyModeAuthTestSuite`,
   `PamProxyOnlyModeAuth*TestSuite`, `LdapAesEncryptedBindPasswordLoginModuleSuite`, `H2OContextFlowSSLTestSuite*`, the
   proxy cases of `H2OContextAuthTestSuite` and `LdapAuthTestSuite`, the servlet suites). Direct node authentication
