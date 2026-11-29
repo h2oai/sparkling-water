@@ -55,11 +55,12 @@ Rules for every step:
   Spark Connect out of scope; AWS/GCP best-effort. Verify: `design/adr/ADR-005-*.md` merged and linked from this plan.
   Done: [ADR-005](adr/ADR-005-supported-databricks-mode.md).
 - **0.6 ADR-003 Flow UI + ADR-004 REPL removal contract.** Remove `ProxyStarter`, `water/webserver/jetty9/*`,
-  `backend/api/*`, the `repl` module and `core`'s own Jetty 9 dependencies. PySparkling and rsparkling connect to the
-  H2O leader directly. API contract: `H2OContext.flowURL` and `openFlow` (Scala, Python, R) throw
-  `UnsupportedOperationException` with a pointer to the migration guide; `H2OClusterInfo` loses `flowURL`; proxy-only
-  options (`flow.proxy.*`, `client.flow.baseurl.override`, `proxy.login.only`, AES login module, `repl.*`) are removed;
-  options forwarded to H2O nodes (`flow.dir`, extra HTTP headers, login) stay. Replacement out of scope.
+  `backend/api/*`, the `repl` module and `core`'s own Jetty 9 declarations (the version stays as a constraint).
+  PySparkling and rsparkling connect to the H2O leader directly with one connection contract shared with Scala. API
+  contract: `H2OContext.flowURL` and `openFlow` are deprecated and return or print a pointer to the migration guide;
+  `H2OClusterInfo` loses `flowURL`; proxy-only options (`flow.proxy.*`, `client.flow.baseurl.override`,
+  `proxy.login.only`, `rest.api.timeout`, AES login module, `repl.*`) are removed; options passed to H2O nodes stay.
+  R on Kubernetes is dropped; rsparkling is best-effort. Replacement out of scope.
   Verify: `design/adr/ADR-003-*.md` and `ADR-004-*.md` merged and linked from this plan.
   Done: [ADR-003](adr/ADR-003-remove-flow-proxy.md), [ADR-004](adr/ADR-004-remove-repl.md).
 - **0.7 ADR-001 H2O-3 line and JDK 21.** `∥` Options: 3.46.0.6 OSS + `sys.ai.h2o.debug.allowJavaVersions=21` set by
@@ -115,19 +116,23 @@ Scoring lane first (1.1–1.12), then training-only removals and ports (1.13–1
 - **1.12a Drop `pkg_resources` from the PySparkling initializer.** The initializer imports `pkg_resources`, which recent
   setuptools removed, so released PySparkling fails at import (found by 0.2a). Use `importlib.metadata` in the
   `py-scoring` initializer; remove the `setuptools<80` pin from `run_local.sh`. Verify: scoring `testPython`; `run_local.sh` green.
-- **1.13 Remove the REPL module.** `settings.gradle`, `core`/`utils`/`assembly` project references, `H2OConf` interpreter
-  options and defaults, `spark.ext.h2o.repl.*`, `spark.repl.class.outputDir` in `checkSparkConf`, delete
-  `core/.../backend/api/scalainterpreter/*` and its tests (they import the repl), the dummy `/3/scalaint` handler in
-  `extensions`, REPL docs (ADR-004). Verify: `./gradlew :sparkling-water-core:test` + build gate.
-- **1.14 Remove the driver Flow proxy and servlets.** Delete `ProxyStarter`, `water/webserver/jetty9/*`, the rest of
-  `backend/api/*`, proxy-only tests (`LdapProxyOnlyModeAuthTestSuite`, `LdapAuthTestSuite`,
-  `LdapAesEncryptedBindPasswordLoginModuleSuite`, SSL-proxy suites), driver Jetty 9 dependencies in `core/build.gradle`
-  (H2O's own `h2o-jetty-9` transitive stays). PySparkling and rsparkling connect the h2o clients to the H2O leader
-  instead of `h2oLocalClientIp/Port`; proxy-only options go, node-forwarded ones stay (ADR-003). Verify: `:sparkling-water-core:test
-  :sparkling-water-py:testPython :sparkling-water-r:test`; `H2OContextTestSuite` asserts no driver Jetty server is started.
-- **1.15 Remove Flow exposure from the public API and UI.** `flowURL`/`openFlow` throw per ADR-003 in Scala, Python, R;
-  `H2OClusterInfo` and `SparklingWaterInfoPage` lose the Flow link; `AzureDatabricksUtils` loses proxy-URL logic;
-  docs and examples. Verify: `:sparkling-water-core:test :sparkling-water-py:testPython :sparkling-water-r:test`.
+- **1.13 Remove the REPL module** (ADR-004). `settings.gradle`, the root project lists, `core`/`utils`/`assembly`/`dist`
+  references, `H2OConf` interpreter options and defaults, `spark.ext.h2o.repl.*`, `spark.repl.class.outputDir` in
+  `checkSparkConf`, delete `core/.../backend/api/scalainterpreter/*` and its tests (they import the repl) and its
+  registration in `SparklingWaterJettyHelper`, the dummy `/3/scalaint` handler in `extensions`, REPL docs.
+  Verify: `./gradlew :sparkling-water-core:test` + build gate.
+- **1.14 Remove the driver Flow proxy and servlets** (ADR-003). Delete `ProxyStarter`, `water/webserver/jetty9/*`, the
+  rest of `backend/api/*`, the proxy-only options and their `PROP_*` definitions, the Jetty declarations in
+  `core/build.gradle` (keep `jettyVersion` as a constraint; check the resolved Jetty in the assembly). Change every
+  `H2OContext` use of the proxy address: `flowURL`/`openFlow` deprecated, `toString`, `H2OClusterInfo`, its providers,
+  status stores and the UI page. PySparkling and rsparkling connect through the shared connection contract (endpoint,
+  credentials, TLS). Delete proxy-only tests and proxy cases, keep direct node auth tests, add Python client tests for
+  custom JKS, `auto.flow.ssl`, login and a context path. Verify: `:sparkling-water-core:test :sparkling-water-core:integTest
+  :sparkling-water-py:testPython`; a test asserts no proxy listener starts while the local H2O REST server works.
+  rsparkling (`:sparkling-water-r:test`) is best-effort.
+- **1.15 Remove the rest of the Flow exposure** (ADR-003). `AzureDatabricksUtils` loses `relativeFlowURL` and the 9009
+  port; examples replace `h2o.cluster().shutdown()` with `hc.stop()`/`spark.stop()`; docs. Verify:
+  `:sparkling-water-core:test :sparkling-water-py:testPython`.
 - **1.16 log4j2 test config.** Replace `core/src/test/resources/log4j.properties` and the other modules' test logging
   config with log4j2. Verify: `:sparkling-water-core:test :sparkling-water-ml:test` (no "log4j:WARN" output).
 - **1.17 Collections compat: `core`, `ml` main sources.** Same rules as 1.9. Verify: `:sparkling-water-core:test :sparkling-water-ml:test`.
@@ -224,7 +229,7 @@ Scoring lane (3.1–3.7, blocking), then training lane (3.8–3.16, does not blo
   the 4.3 scoring suite; guard test extended so the 4.3 artifact refuses 4.1/4.2; CI entry.
 - **5.3 Databricks on AWS/GCP.** `AzureDatabricksUtils` → `DatabricksUtils` keyed on
   `spark.databricks.clusterUsageTags.clusterId`; unit test with synthetic `SparkConf`s; one manual run on AWS. Best-effort.
-- **5.4 rsparkling** on 4.x with sparklyr ≥ 1.9. Low priority.
+- **5.4 rsparkling** on 4.x with sparklyr ≥ 1.9. Lowest priority, best-effort; R on Kubernetes is not supported (ADR-003).
 - **5.5 Standalone Spark 4.x CI matrix** with `integTest`/`integTestPython`.
 - **5.6 Kubernetes images** for 4.x with `integTest` on K8s.
 - **5.7 EMR 8 templates.**
