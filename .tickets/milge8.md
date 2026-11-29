@@ -9,7 +9,7 @@ created: 2026-11-10T23:07:37Z
 
 Step 4.5 of design/RENOVATION_PLAN.md (Phase 4 – Spark 4.1 / 4.2 → M3 (DBR 18 LTS / 19, JDK 21)).
 
-Rewritten from the 0.7 decision. If OSS H2O-3: set `sys.ai.h2o.debug.allowJavaVersions` programmatically in `InternalH2OBackend.startH2OWorker` (and driver client start) gated by an `H2OConf` flag; H2O-dependent suites on JDK 21. Verify: `./gradlew test -Pspark=4.2` on JDK 21.
+Internal backend: both start paths add `-allow_unsupported_java` when the Java major version of the JVM starting H2O is in one explicit list (`21`), and log one warning; no user option, no JVM options. Unit test for the list on both sides; H2O-dependent suites, XGBoost included, on JDK 21 on Linux; `H2OMOJOPipelineModel` suites on JDK 21 (licence). Verify: `./gradlew test -Pspark=4.2` on JDK 21.
 
 Done = the Verify condition holds; then tk note + tk close.
 

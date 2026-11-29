@@ -9,6 +9,6 @@ created: 2026-11-10T23:07:37Z
 
 Step 4.7 of design/RENOVATION_PLAN.md (Phase 4 – Spark 4.1 / 4.2 → M3 (DBR 18 LTS / 19, JDK 21)).
 
-DBR 18 LTS and 19 dedicated clusters, `ci/databricksTests`. **Milestone M3.**
+DBR 18 LTS and 19 dedicated clusters, `ci/databricksTests`, renovated artifact with `JAVA_OPTIONS=''`; record each executor's Java version, JVM options and H2O self-check (ADR-001). **Milestone M3.**
 
 Done = the Verify condition holds; then tk note + tk close.

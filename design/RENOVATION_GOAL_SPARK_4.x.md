@@ -39,10 +39,9 @@ Consequences:
 - Python matrix collapses to **3.12** for Databricks; broader ranges are nice-to-have for PyPI only.
 - **JDK 21 is unavoidable** for DBR 18 (default) and 19 (only). H2O-3 OSS supports Java ≤ 17 and refuses to start
   otherwise; its documented override is the system property `sys.ai.h2o.debug.allowJavaVersions=21` ("only for
-  experiments"). Internal backend on DBR 18/19 therefore needs either that override set programmatically in
-  `InternalH2OBackend.startH2OWorker` before `H2OStarter.start` (Databricks blocks `spark.executor.extraJavaOptions` on
-  DBR 19 standard mode and discourages it elsewhere), or an H2O-3 Secure build with Java 21 support, or the external
-  backend (H2O cluster outside Databricks, driver only talks REST). ADR-001 decides.
+  experiments"). [ADR-001](adr/ADR-001-h2o-line-and-jdk21.md) decides: Sparkling Water passes H2O's own
+  `-allow_unsupported_java` argument to the internal-backend H2O nodes it starts on Java 21 (no user-supplied JVM
+  options; the spike in `design/jdk21-spike-2026-11.md` trains and scores on JDK 21 locally), and H2O-3 Secure follows after M3 (step 5.12).
 - **Scoring before training inside every milestone.** `scoring` + `py-scoring` are ported and verified on the
   milestone's runtime first (no `H2OContext` needed), then `core`/`ml`. A milestone is "scoring-complete" before it is
   "training-complete".
@@ -299,9 +298,8 @@ Grouped by module; file paths relative to repo root. Counts are from grep on 202
 ## 5. Phased plan
 
 **Phase 0 – Decisions (ADRs, no code)**
-- ADR-001: H2O-3 target line for Spark 4 (3.46.0.6 OSS frozen vs. H2O-3 Secure) and how JDK 21 (DBR 18/19) is
-  handled: `sys.ai.h2o.debug.allowJavaVersions` set by Sparkling Water in the executor before `H2OStarter.start`,
-  H2O-3 Secure, or external backend only.
+- [ADR-001](adr/ADR-001-h2o-line-and-jdk21.md): H2O-3 target line for Spark 4 and JDK 21 (DBR 18/19): 3.46.0.6 OSS
+  for M1–M3 with `-allow_unsupported_java` passed by Sparkling Water on Java 21; H2O-3 Secure later (step 5.12).
 - [ADR-002](adr/ADR-002-support-matrix.md): Support matrix for `master`: keep only 3.5; drop 2.x and 3.0–3.4 (no Databricks runtime ships 3.4, decided
   2026-11-10); 4.0, 4.1, 4.2, 4.3 as per-minor artifacts from one source tree, each added only when its build is green.
 - [ADR-003](adr/ADR-003-remove-flow-proxy.md): Flow UI: remove the driver-side proxy and extension servlets from the
@@ -338,8 +336,8 @@ Spark 4.1/4.2 + JDK 21 → M3 on DBR 18/19 → Spark 4.3, CI, docs, release.
 ## 7. Known risks
 
 - **H2O-3 availability**: the public H2O-3 line is frozen at 3.46.0.6 for Sparkling Water and supports Java <= 17; Java 21
-  platforms (Databricks Runtime 18 default, 19 only) need the documented-as-experimental `allowJavaVersions` override or
-  an H2O-3 build that supports Java 21. This is the single biggest risk for the primary objective.
+  platforms (Databricks Runtime 18 default, 19 only) run it uncertified through `-allow_unsupported_java` (ADR-001)
+  until H2O-3 Secure replaces it. The spike passed locally; DBR 18/19, XGBoost and MOJO pipelines must be verified in steps 4.5 and 4.7.
 - **Databricks access modes**: Sparkling Water can only ever run on dedicated compute; Databricks steers users to
   standard/serverless. Document loudly; consider a long-term scoring-only path (MOJO scoring via UDF needs no RDD/RPC)
   that could work on standard compute.

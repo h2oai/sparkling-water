@@ -66,6 +66,8 @@ Rules for every step:
 - **0.7 ADR-001 H2O-3 line and JDK 21.** `∥` Options: 3.46.0.6 OSS + `sys.ai.h2o.debug.allowJavaVersions=21` set by
   Sparkling Water in the executor before `H2OStarter.start`; H2O-3 Secure with Java 21; external backend only on DBR 18/19.
   Needed before M3, not before M1/M2 (both are JDK 17). Ticket 4.5 is rewritten from the chosen option when this closes.
+  Done: [ADR-001](adr/ADR-001-h2o-line-and-jdk21.md): 3.46.0.6 OSS with `-allow_unsupported_java` on Java 21, H2O-3 Secure
+  later (5.12); evidence in `design/jdk21-spike-2026-11.md`.
   Verify: `design/adr/ADR-001-*.md` merged and linked from this plan.
 
 ## Phase 1 – Shrink the surface (Spark 3.5 / Scala 2.12; `./gradlew build` green after every step)
@@ -214,11 +216,13 @@ Scoring lane (3.1–3.7, blocking), then training lane (3.8–3.16, does not blo
 - **4.3 Full-tree build on 4.1 and 4.2; advertise.** `./gradlew build test -Pspark=4.1` / `-Pspark=4.2`; add both to
   `supportedSparkVersions`.
 - **4.4 Cross-minor guard test.** Each artifact refuses the other minor (4.1 vs 4.2). Verify: new test in `core`.
-- **4.5 JDK 21 for training per ADR-001.** Rewritten from the 0.7 decision. If OSS H2O-3: set
-  `sys.ai.h2o.debug.allowJavaVersions` programmatically in `InternalH2OBackend.startH2OWorker` (and driver client start)
-  gated by an `H2OConf` flag; H2O-dependent suites on JDK 21. Verify: `./gradlew test -Pspark=4.2` on JDK 21.
+- **4.5 JDK 21 for training per ADR-001.** Internal backend: both start paths add `-allow_unsupported_java` when the
+  Java major version of the JVM starting H2O is in one explicit list (`21`), and log one warning; no user option, no JVM
+  options. Unit test for the list on both sides; H2O-dependent suites, XGBoost included, on JDK 21 on Linux;
+  `H2OMOJOPipelineModel` suites on JDK 21 (licence). Verify: `./gradlew test -Pspark=4.2` on JDK 21.
 - **4.6 PySparkling on 4.1/4.2.** Verify: `testPython` per minor.
-- **4.7 M3b: training on Azure Databricks.** DBR 18 LTS and 19 dedicated clusters, `ci/databricksTests`. **Milestone M3.**
+- **4.7 M3b: training on Azure Databricks.** DBR 18 LTS and 19 dedicated clusters, `ci/databricksTests`, renovated
+  artifact with `JAVA_OPTIONS=''`; record each executor's Java version, JVM options and H2O self-check (ADR-001). **Milestone M3.**
 
 ## Phase 5 – Breadth, CI, docs, release
 
@@ -243,6 +247,9 @@ Scoring lane (3.1–3.7, blocking), then training lane (3.8–3.16, does not blo
 - **5.11 Research: elastic H2O (placeholder).** Whether newer Spark (decommissioning, dynamic allocation, stage-level
   scheduling) or Databricks autoscaling controls let the internal backend follow a changing cluster, which 0.3b showed
   it cannot; reuse the `SUITE=autoscale` probe. Outcome: keep fixed-size clusters, or follow-up tickets.
+- **5.12 Move to H2O-3 Secure** (ADR-001). Swap the H2O-3 dependency behind `h2oMajorVersion`/`h2oBuild`; drop
+  `-allow_unsupported_java` if Secure certifies Java 21; coordinates, licensing and release process. Verify: 4.5 suites
+  and the Databricks training suite on the Secure build.
 
 ## Done when
 
