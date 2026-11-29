@@ -7,8 +7,8 @@ training second; Flow UI removed, not ported).
 Milestones (each is a demo on a real Azure Databricks cluster, scoring (a) before training (b)):
 - **M1** – current code, Scala 2.13, Spark 3.5 → DBR 16.4 LTS (Scala 2.13 variant, JDK 17).
 - **M2** – Spark 4.0 → DBR 17.3 LTS (JDK 17).
-- **M3** – Spark 4.1 / 4.2 → DBR 18 LTS / 19 (JDK 21).
-- **M4** – Spark 4.3 upstream build (no Databricks runtime yet).
+- **M3** – Spark 4.1 / 4.3 → DBR 18 LTS / 19 (JDK 21).
+- **M4** – Spark 4.2 upstream build (no Databricks runtime ships it).
 
 Rules for every step:
 - Tracking lives in `.tickets/` (`tk ready` gives the next step; `tk start` / `tk note` / `tk close`). This file is the
@@ -206,21 +206,21 @@ Scoring lane (3.1–3.7, blocking), then training lane (3.8–3.16, does not blo
 - **3.16 M2b: training on Azure Databricks.** DBR 17.3 LTS dedicated cluster, `ci/databricksTests`, 1.3 fixtures; Spark UI
   tab renders. Flip `spark=4.0` default. **Milestone M2.**
 
-## Phase 4 – Spark 4.1 / 4.2 → M3 (DBR 18 LTS / 19, JDK 21)
+## Phase 4 – Spark 4.1 / 4.3 → M3 (DBR 18 LTS / 19, JDK 21)
 
-- **4.1 Property files 4.1 and 4.2 + scoring lane build.** `macros`, `utils`, `api-generation`, `scoring`,
-  `assembly-scoring`, `py-scoring` on `-Pspark=4.1` and `-Pspark=4.2`; cross-minor shims only.
+- **4.1 Property files 4.1 and 4.3 + scoring lane build.** `macros`, `utils`, `api-generation`, `scoring`,
+  `assembly-scoring`, `py-scoring` on `-Pspark=4.1` and `-Pspark=4.3`; cross-minor shims only.
   Verify: `:sparkling-water-scoring:test :sparkling-water-py-scoring:testPython` per minor.
 - **4.2 M3a: scoring on JDK 21.** `scoring` + `py-scoring` need no H2O node. Verify: scoring tests on JDK 21; 0.2 runner
   with the 1.2 fixtures on DBR 18 LTS and 19. **Milestone M3a.**
-- **4.3 Full-tree build on 4.1 and 4.2; advertise.** `./gradlew build test -Pspark=4.1` / `-Pspark=4.2`; add both to
+- **4.3 Full-tree build on 4.1 and 4.3; advertise.** `./gradlew build test -Pspark=4.1` / `-Pspark=4.3`; add both to
   `supportedSparkVersions`.
-- **4.4 Cross-minor guard test.** Each artifact refuses the other minor (4.1 vs 4.2). Verify: new test in `core`.
+- **4.4 Cross-minor guard test.** Each artifact refuses the other minor (4.1 vs 4.3). Verify: new test in `core`.
 - **4.5 JDK 21 for training per ADR-001.** Internal backend: both start paths add `-allow_unsupported_java` when the
   Java major version of the JVM starting H2O is in one explicit list (`21`), and log one warning; no user option, no JVM
   options. Unit test for the list on both sides; H2O-dependent suites, XGBoost included, on JDK 21 on Linux;
-  `H2OMOJOPipelineModel` suites on JDK 21 (licence). Verify: `./gradlew test -Pspark=4.2` on JDK 21.
-- **4.6 PySparkling on 4.1/4.2.** Verify: `testPython` per minor.
+  `H2OMOJOPipelineModel` suites on JDK 21 (licence). Verify: `./gradlew test -Pspark=4.3` on JDK 21.
+- **4.6 PySparkling on 4.1/4.3.** Verify: `testPython` per minor.
 - **4.7 M3b: training on Azure Databricks.** DBR 18 LTS and 19 dedicated clusters, `ci/databricksTests`, renovated
   artifact with `JAVA_OPTIONS=''`; record each executor's Java version, JVM options and H2O self-check (ADR-001). **Milestone M3.**
 
@@ -229,8 +229,9 @@ Scoring lane (3.1–3.7, blocking), then training lane (3.8–3.16, does not blo
 - **5.1 Azure Databricks CI job.** `ci/Jenkinsfile-databricks` rewritten for Azure and the current CLI; reads
   `databricksVersion` per property file; matrix over 16.4 LTS (2.13), 17.3 LTS, 18 LTS, 19; scoring runner + full
   tests; dedicated access mode in the cluster JSON.
-- **5.2 Spark 4.3 upstream build** (M4). Property file + `-Pspark=4.3` build and tests on standalone; 1.2 fixtures load in
-  the 4.3 scoring suite; guard test extended so the 4.3 artifact refuses 4.1/4.2; CI entry.
+- **5.2 Spark 4.2 upstream build** (M4, lower priority: no Databricks runtime ships 4.2). Property file + `-Pspark=4.2`
+  build and tests on standalone; 1.2 fixtures load in the 4.2 scoring suite; guard test extended so the 4.2 artifact
+  refuses 4.1/4.3; CI entry.
 - **5.3 Databricks on AWS/GCP.** `AzureDatabricksUtils` → `DatabricksUtils` keyed on
   `spark.databricks.clusterUsageTags.clusterId`; unit test with synthetic `SparkConf`s; one manual run on AWS. Best-effort.
 - **5.4 rsparkling** on 4.x with sparklyr ≥ 1.9. Lowest priority, best-effort; R on Kubernetes is not supported (ADR-003).
