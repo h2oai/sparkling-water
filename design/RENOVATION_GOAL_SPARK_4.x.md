@@ -58,7 +58,8 @@ Consequences:
 - Internal backend vs. Databricks autoscaling: H2O cluster size is fixed at start; document "disable autoscaling or use
   external backend", and make `spreadRDD` retries robust to Databricks' slow executor start.
 - Deprioritised (keep building, do not gate milestones): Databricks on AWS/GCP, Kubernetes images, EMR templates,
-  YARN external backend launcher, booklet, rsparkling (R works only on dedicated compute), Flow UI and its replacement.
+  YARN external backend launcher, booklet, Flow UI and its replacement. rsparkling is the lowest priority: best-effort,
+  its tests gate nothing, R works only on dedicated compute and not on Kubernetes ([ADR-003](adr/ADR-003-remove-flow-proxy.md)).
 
 ### Spark 4.x minor-version policy
 
@@ -189,8 +190,9 @@ Grouped by module; file paths relative to repo root. Counts are from grep on 202
      reverse proxy (e.g. JDK `HttpClient` + `com.sun.net.httpserver` or Netty). **Decision direction (goal
      statement, ADR-003): remove.** Flow is not a priority; deleting `ProxyStarter`, `SparklingWaterJettyHelper`,
      `backend/api/*` and the Jetty 9 dependencies of `core` takes the driver-side servlet problem off the table.
-     `H2OContext.flowURL`/`openFlow` throw `UnsupportedOperationException` pointing to the migration guide; proxy-only
-     options (`spark.ext.h2o.flow.ip/port`, proxy login, `repl.*`) are removed; options forwarded to H2O nodes stay.
+     `H2OContext.flowURL`/`openFlow` are deprecated and point to the migration guide; PySparkling and rsparkling
+     connect to the H2O leader directly; proxy-only options (`flow.proxy.*`, `proxy.login.only`, `repl.*`) are
+     removed; options forwarded to H2O nodes stay ([ADR-003](adr/ADR-003-remove-flow-proxy.md)).
 - **Spark UI listener/store** (`scala_spark_others/org/apache/spark/h2o/ui/{AppStatusListener,AppStatusStore,AppStatusPlugin}`):
   `AppHistoryServerPlugin`, `ElementTrackingStore`, `LiveEntity`, `KVIndexParam` all still exist in 4.3 and are
   `private[spark]`; code stays in `org.apache.spark.h2o.ui`. `AppHistoryServerPlugin` gained `displayOrder` (has default).
@@ -282,10 +284,10 @@ Grouped by module; file paths relative to repo root. Counts are from grep on 202
 3. **Minimize `org.apache.spark.*` packages**: keep only what has no public equivalent (UI tab/listener/store,
    internal-backend RPC). Replace UDF, encoder, `DefaultParams*`, `hiveClassesArePresent`, `getLocalDir` shims with
    public API.
-4. **Servlet strategy**: jakarta for the Spark UI tab (the only servlet code left in Sparkling Water). No driver-side
-   Jetty: the Flow proxy and its extension servlets are removed (ADR-003); a Flow replacement, if any, is a separate
-   project outside this renovation.
-5. **REPL**: removed together with Flow (ADR-004); the `repl` module and `scalainterpreter` servlets are deleted.
+4. **Servlet strategy**: jakarta for the Spark UI tab (the only servlet code left in Sparkling Water). No Sparkling Water
+   web server in the driver: the Flow proxy and its extension servlets are removed ([ADR-003](adr/ADR-003-remove-flow-proxy.md)); a Flow replacement, if
+   any, is a separate project outside this renovation.
+5. **REPL**: removed together with Flow ([ADR-004](adr/ADR-004-remove-repl.md)); the `repl` module and `scalainterpreter` servlets are deleted.
 6. **Scoring is standalone**: `scoring`/`py-scoring` depend on `utils` only, work without `H2OContext`, and are the
    first artifacts verified on every target runtime.
 7. **Serialization**: persisted Spark ML params must be language-version independent (JSON via
@@ -302,8 +304,9 @@ Grouped by module; file paths relative to repo root. Counts are from grep on 202
   H2O-3 Secure, or external backend only.
 - [ADR-002](adr/ADR-002-support-matrix.md): Support matrix for `master`: keep only 3.5; drop 2.x and 3.0–3.4 (no Databricks runtime ships 3.4, decided
   2026-11-10); 4.0, 4.1, 4.2, 4.3 as per-minor artifacts from one source tree, each added only when its build is green.
-- ADR-003: Flow UI: remove the driver-side proxy and extension servlets from the Spark 4 line (replacement out of scope).
-- ADR-004: Embedded Scala REPL: drop (only consumer is the Flow Scala cell).
+- [ADR-003](adr/ADR-003-remove-flow-proxy.md): Flow UI: remove the driver-side proxy and extension servlets from the
+  Spark 4 line; Python and R clients connect to the H2O leader directly (replacement out of scope).
+- [ADR-004](adr/ADR-004-remove-repl.md): Embedded Scala REPL: drop (only consumer is the Flow Scala cell).
 - [ADR-005](adr/ADR-005-supported-databricks-mode.md): Azure Databricks dedicated (classic) compute is the supported mode; standard/serverless and Spark Connect are
   out of scope; AWS/GCP Databricks are best-effort.
 
@@ -323,7 +326,7 @@ Spark 4.1/4.2 + JDK 21 → M3 on DBR 18/19 → Spark 4.3, CI, docs, release.
 - `./gradlew build check -Pspark=<v>` passes for `v` in 4.0, 4.1, 4.2, 4.3 on JDK 17 (and JDK 21 if ADR-001 includes it),
   internal and external backend, from the same commit with no per-minor source directories.
 - `./gradlew :sparkling-water-py:testPython -Pspark=<v>` passes for Python 3.10–3.13 on 4.1/4.2 and 3.11–3.13 on 4.3.
-- `./gradlew :sparkling-water-r:test -Pspark=<v>` passes with sparklyr 1.9.x for all three.
+- Best-effort, not a gate: `./gradlew :sparkling-water-r:test -Pspark=<v>` passes with sparklyr 1.9.x for all three.
 - Integration tests (`integTest`, `integTestPython`) pass on standalone and Kubernetes clusters for all three minors.
 - The cross-minor guard test passes (4.3 artifact refuses 4.1/4.2; each artifact starts on its own minor).
 - A model trained and saved with Sparkling Water 3.46.0.x on Spark 3.5 loads and scores on Spark 4.1, 4.2 and 4.3.
