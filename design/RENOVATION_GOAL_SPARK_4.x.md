@@ -40,8 +40,8 @@ Consequences:
 - **JDK 21 is unavoidable** for DBR 18 (default) and 19 (only). H2O-3 OSS supports Java ≤ 17 and refuses to start
   otherwise; its documented override is the system property `sys.ai.h2o.debug.allowJavaVersions=21` ("only for
   experiments"). [ADR-001](adr/ADR-001-h2o-line-and-jdk21.md) decides: Sparkling Water passes H2O's own
-  `-allow_unsupported_java` argument to the H2O nodes it starts on Java 21 (no JVM options; the spike in
-  `design/jdk21-spike-2026-11.md` trains and scores on JDK 21), and H2O-3 Secure follows after M3 (step 5.12).
+  `-allow_unsupported_java` argument to the internal-backend H2O nodes it starts on Java 21 (no user-supplied JVM
+  options; the spike in `design/jdk21-spike-2026-11.md` trains and scores on JDK 21 locally), and H2O-3 Secure follows after M3 (step 5.12).
 - **Scoring before training inside every milestone.** `scoring` + `py-scoring` are ported and verified on the
   milestone's runtime first (no `H2OContext` needed), then `core`/`ml`. A milestone is "scoring-complete" before it is
   "training-complete".
@@ -337,7 +337,7 @@ Spark 4.1/4.2 + JDK 21 → M3 on DBR 18/19 → Spark 4.3, CI, docs, release.
 
 - **H2O-3 availability**: the public H2O-3 line is frozen at 3.46.0.6 for Sparkling Water and supports Java <= 17; Java 21
   platforms (Databricks Runtime 18 default, 19 only) run it uncertified through `-allow_unsupported_java` (ADR-001)
-  until H2O-3 Secure replaces it. The spike passed locally; DBR 18/19 and XGBoost are verified in steps 4.5 and 4.7.
+  until H2O-3 Secure replaces it. The spike passed locally; DBR 18/19, XGBoost and MOJO pipelines must be verified in steps 4.5 and 4.7.
 - **Databricks access modes**: Sparkling Water can only ever run on dedicated compute; Databricks steers users to
   standard/serverless. Document loudly; consider a long-term scoring-only path (MOJO scoring via UDF needs no RDD/RPC)
   that could work on standard compute.

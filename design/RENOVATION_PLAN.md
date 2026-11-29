@@ -216,12 +216,13 @@ Scoring lane (3.1–3.7, blocking), then training lane (3.8–3.16, does not blo
 - **4.3 Full-tree build on 4.1 and 4.2; advertise.** `./gradlew build test -Pspark=4.1` / `-Pspark=4.2`; add both to
   `supportedSparkVersions`.
 - **4.4 Cross-minor guard test.** Each artifact refuses the other minor (4.1 vs 4.2). Verify: new test in `core`.
-- **4.5 JDK 21 for training per ADR-001.** Sparkling Water adds `-allow_unsupported_java` to the arguments of every H2O
-  node it starts (internal workers, local-mode node, external launcher) when the Java major version is in one explicit
-  list (`21`), and logs one warning; no user option, no JVM options. Unit test for the argument builder on both sides
-  of the list; H2O-dependent suites, XGBoost included, on JDK 21 on Linux. Verify: `./gradlew test -Pspark=4.2` on JDK 21.
+- **4.5 JDK 21 for training per ADR-001.** Internal backend: both start paths add `-allow_unsupported_java` when the
+  Java major version of the JVM starting H2O is in one explicit list (`21`), and log one warning; no user option, no JVM
+  options. Unit test for the list on both sides; H2O-dependent suites, XGBoost included, on JDK 21 on Linux;
+  `H2OMOJOPipelineModel` suites on JDK 21 (licence). Verify: `./gradlew test -Pspark=4.2` on JDK 21.
 - **4.6 PySparkling on 4.1/4.2.** Verify: `testPython` per minor.
-- **4.7 M3b: training on Azure Databricks.** DBR 18 LTS and 19 dedicated clusters, `ci/databricksTests`. **Milestone M3.**
+- **4.7 M3b: training on Azure Databricks.** DBR 18 LTS and 19 dedicated clusters, `ci/databricksTests`, renovated
+  artifact with `JAVA_OPTIONS=''`; record each executor's Java version, JVM options and H2O self-check (ADR-001). **Milestone M3.**
 
 ## Phase 5 – Breadth, CI, docs, release
 
