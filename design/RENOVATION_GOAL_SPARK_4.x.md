@@ -22,20 +22,23 @@ Make Sparkling Water build, test, and ship for the Spark versions that Databrick
 with one artifact per Spark minor version (the model already used for 3.4 and 3.5). "Ship" means: Scala assembly jar
 and PySparkling wheel installable as Databricks cluster libraries, docs, and a Databricks CI job, for each target minor.
 
-### Databricks Runtime matrix (verified 2026-11-06 from Databricks release notes)
+### Databricks Runtime matrix (verified 2026-11-29 from Databricks release notes)
 
 | DBR | Spark | Scala | JDK | Python | Status | Sparkling Water target |
 |---|---|---|---|---|---|---|
 | 16.4 LTS | 3.5.2 | 2.12 **or 2.13** (two variants) | 17 | 3.12 | LTS (2025-05) | current release works (2.12); **stepping stone for the Scala 2.13 port** (3.5 + 2.13 variant) |
-| 17.3 LTS | 4.0.0 | 2.13.16 | 17 default, 21 preview | 3.12 | LTS (2025-10) | **M2: first Spark 4 target** (JDK 17 keeps H2O-3 OSS supported) |
-| 18 LTS | 4.1.0 | 2.13.16 | **21 default**, 17 optional fallback | 3.12 | LTS (2026-07) | M3 |
-| 19 | 4.2.0 | 2.13.18 | **21 only** | 3.12 | GA (2026-07) | M3, requires JDK 21 decision (ADR-001) |
-| 20 (future) | 4.3? | 2.13 | 21 | 3.12/3.13 | not released | 4.3 stays an upstream-only target until then |
+| 17.3 LTS | 4.0.0 | 2.13.16 | 17 default, 21 preview | 3.12 | LTS (2025-10) | not a target: Spark 4.0 is only the porting step (ADR-002) |
+| 18 LTS | 4.1.0 | 2.13.16 | **21 default**, 17 optional fallback | 3.12 | LTS (2026-07) | **M2: first Spark 4 target** on the JDK 17 fallback (keeps H2O-3 OSS supported); M3 on JDK 21 |
+| 19 | 4.3.0 | 2.13.18 | **21 only** | 3.12 | GA (2026-07-23), not LTS | M3, JDK 21 per ADR-001 |
+
+No Databricks runtime ships Spark 4.2; it stays an upstream-only target.
 
 Consequences:
-- Target Spark minors are **4.0, 4.1, 4.2** (Databricks-driven) plus **4.3** (upstream, lower priority). 3.5 stays
-  supported for DBR 16.4 LTS. Milestones: **M1** = Scala 2.13 build on Spark 3.5 running on DBR 16.4 LTS (2.13 variant);
-  **M2** = Spark 4.0 on DBR 17.3 LTS (JDK 17); **M3** = Spark 4.1/4.2 on DBR 18/19 (JDK 21); **M4** = 4.3 upstream.
+- Target Spark minors are **4.1, 4.3** (Databricks-driven) plus **4.2** (upstream only, lower priority). Spark 4.0 is
+  the porting step only: built locally while porting, never shipped, its property file deleted once 4.1 is green; DBR
+  17.3 LTS is not supported. 3.5 stays supported for DBR 16.4 LTS. Milestones: **M1** = Scala 2.13 build on Spark 3.5
+  running on DBR 16.4 LTS (2.13 variant); **M2** = Spark 4.1 on DBR 18 LTS with its JDK 17 fallback; **M3** = JDK 21:
+  Spark 4.1 on DBR 18 LTS (default JDK) and Spark 4.3 on DBR 19; **M4** = 4.2 upstream.
 - Python matrix collapses to **3.12** for Databricks; broader ranges are nice-to-have for PyPI only.
 - **JDK 21 is unavoidable** for DBR 18 (default) and 19 (only). H2O-3 OSS supports Java ≤ 17 and refuses to start
   otherwise; its documented override is the system property `sys.ai.h2o.debug.allowJavaVersions=21` ("only for
@@ -69,10 +72,9 @@ Consequences:
 - All 4.x minors must compile from the **same sources**: one `scala_spark_others` (or none) for 4.x, no
   `scala_spark_4.0`/`4.1`/`4.2`/`4.3` directories. Where a private signature differs between minors (today only
   `UIUtils.headerSparkPage`: 7 params on 4.0/4.1, 8 on 4.2/4.3), keep a reflection-based shim rather than per-version sources.
-- Differences between minors are expressed only in `gradle-spark4.0/4.1/4.2/4.3.properties` (Spark version, Scala
-  patch, fabric8 version, Python range, `databricksVersion`).
-- Default build follows the current Databricks LTS: `spark=4.0` at M2, `spark=4.1` once DBR 18 LTS is the primary
-  target. 4.3 is a CI matrix entry only. A minor is dropped from `supportedSparkVersions` only by an ADR.
+- Differences between minors are expressed only in `gradle-spark4.1/4.2/4.3.properties` (Spark version, Scala
+  patch, fabric8 version, Python range, `databricksVersion`); `gradle-spark4.0.properties` exists only during the port.
+- Default build follows the current Databricks LTS: `spark=4.1` at M2 (DBR 18 LTS). 4.2 is a CI matrix entry only. A minor is dropped from `supportedSparkVersions` only by an ADR.
 
 ## 2. What Spark 4.x changes versus the current build (verified facts)
 
@@ -95,7 +97,7 @@ Consequences:
 | SparkSession | `SparkSession.hiveClassesArePresent` via `org.apache.spark.ExposeUtils` | class split: `org.apache.spark.sql.SparkSession` (API) vs `org.apache.spark.sql.classic.SparkSession` (impl); `hiveClassesArePresent` is `private[spark]` on the classic companion |
 | Utils | `Utils.getLocalDir(conf: SparkConf)` | `getLocalDir(conf: ReadOnlySparkConf)`; `createTempDir` still present (via `SparkFileUtils`) |
 | REPL | custom `H2OIMain extends scala.tools.nsc.interpreter.IMain(settings, JPrintWriter)` copied from the 2.11 `SparkILoop` | Spark 4 `SparkILoop extends scala.tools.nsc.interpreter.shell.ILoop(ShellConfig, in, out)`; 2.13 `IMain` has a different constructor, `JPrintWriter` and `Naming` moved/removed |
-| Platforms | Databricks `14.0.x-cpu-ml-scala2.12`, EMR 6.x | Databricks Runtime 18 = Spark 4.1, Runtime 19 = Spark 4.2 (**JDK 21 only**); EMR 8.x = Spark 4.0; no platform ships 4.3 yet |
+| Platforms | Databricks `14.0.x-cpu-ml-scala2.12`, EMR 6.x | Databricks Runtime 18 = Spark 4.1, Runtime 19 = Spark 4.3 (**JDK 21 only**); EMR 8.x = Spark 4.0 (not shipped by Sparkling Water); no platform ships 4.2 |
 
 ### 2b. Differences between the target minors (verified from each release's `pom.xml` and sources)
 
@@ -104,7 +106,7 @@ Consequences:
 | Java | 17, 21 | 17, 21 | 17, 21, 25 | 17, 21, 25 | compile with `-release 17`; test on 17 and 21 |
 | Scala | 2.13.16 | 2.13.17 | 2.13.18 | 2.13.18 | patch only; one `scalaVersion` per property file |
 | Python | 3.9+ | 3.10+ | 3.10+ | 3.11+ | `supportedPythonVersions` per property file; Databricks is 3.12 on all |
-| Jetty / jakarta servlet | 11.0.24 / 5.0.0 | 11.0.26 / 5.0.0 | 12.1.8 / 6.0.0 | 12.1.8 / 6.0.0 | Spark relocates Jetty; only the servlet API namespace is visible. Code compiled against servlet 6 runs on 5 if it avoids methods removed in 6. Compile the UI page against the lowest (4.0) in CI once |
+| Jetty / jakarta servlet | 11.0.24 / 5.0.0 | 11.0.26 / 5.0.0 | 12.1.8 / 6.0.0 | 12.1.8 / 6.0.0 | Spark relocates Jetty; only the servlet API namespace is visible. Code compiled against servlet 6 runs on 5 if it avoids methods removed in 6. Compile the UI page against the lowest shipped minor (4.1) in CI once |
 | `UIUtils.headerSparkPage` | 7 params | 7 params | 8 params (`useTimeline`) | 8 params | **binary-incompatible between 4.0/4.1 and 4.2+**; keep the reflection shim in `SparkSpecificUtils` |
 | fabric8 kubernetes-client | 7.1.0 | 7.4.0 | 7.6.1 | 7.6.1 | same major; `fabricK8sClientVersion` per property file; irrelevant on Databricks |
 | Hadoop | 3.4.1 | 3.4.2 | 3.5.0 | 3.5.0 | excluded from assembly; CI tarball naming only |
@@ -130,18 +132,21 @@ Grouped by module; file paths relative to repo root. Counts are from grep on 202
 - `gradle.properties`: `supportedSparkVersions=2.3 … 3.5`, `spark=3.5`, `pythonEnvironments=3.6 … 3.11`,
   `jettyVersion=9.4.53`, `testingBaseImage` (CDH 6.3 image), `dockerImageVersion`.
 - Four new property files, differing only in these keys:
-  - `gradle-spark4.0.properties`: `sparkVersion=4.0.x`, `scalaVersion=2.13.16`, `fabricK8sClientVersion=7.1.0`,
-    `supportedPythonVersions=3.9 … 3.12`, `databricksVersion=17.3.x-scala2.13` (LTS, JDK 17).
-  - `gradle-spark4.1.properties`: `sparkVersion=4.1.x`, `scalaVersion=2.13.17`, `fabricK8sClientVersion=7.4.0`,
-    `supportedPythonVersions=3.10 … 3.12`, `databricksVersion=18.x-scala2.13` (LTS, JDK 21 default).
+  - `gradle-spark4.0.properties` (porting only, deleted at step 3.14a): `sparkVersion=4.0.x`, `scalaVersion=2.13.16`,
+    `fabricK8sClientVersion=7.1.0`, `supportedPythonVersions=3.9 … 3.12`, no `databricksVersion`.
+  - `gradle-spark4.1.properties`: `sparkVersion=4.1.x`, `scalaVersion=2.13.16` (the DBR 18 LTS patch; upstream 4.1 uses
+    2.13.17, and code built against a newer patch can call library methods the older runtime lacks),
+    `fabricK8sClientVersion=7.4.0`, `supportedPythonVersions=3.10 … 3.12`, `databricksVersion=18.x-scala2.13` (LTS,
+    JDK 21 default, 17 fallback).
   - `gradle-spark4.2.properties`: `sparkVersion=4.2.x`, `scalaVersion=2.13.18`, `fabricK8sClientVersion=7.6.1`,
-    `supportedPythonVersions=3.10 … 3.12`, `databricksVersion=19.x-scala2.13` (JDK 21 only).
+    `supportedPythonVersions=3.10 … 3.12`, no `databricksVersion` (no runtime ships 4.2).
   - `gradle-spark4.3.properties`: `sparkVersion=4.3.0`, `scalaVersion=2.13.18`, `fabricK8sClientVersion=7.6.1`,
-    `supportedPythonVersions=3.11 3.12 3.13`, no `databricksVersion` yet.
-  - All: `minSupportedJavaVersion=17`, `unsupportedMinorSparkVersions=` (fill from Spark release notes).
+    `supportedPythonVersions=3.11 3.12 3.13`, `databricksVersion=19.x-scala2.13` (JDK 21 only).
+  - All: `bytecodeTargetVersion=17` (step 2.2; the test JVM comes from the global `javaToolchainVersion`, 17 by default,
+    21 with `-PjavaToolchainVersion=21`), `unsupportedMinorSparkVersions=` (fill from Spark release notes).
 - `gradle-spark3.5.properties` additionally needs a Scala 2.13 variant (`-PscalaVersion=2.13.x` override already
   works through `loadVersionSpecificProp`) so that M1 can be built and tested on DBR 16.4 LTS (2.13).
-- `gradle.properties`: `supportedSparkVersions` grows from `3.5` as each 4.x minor turns green (ADR-002), `spark=4.0` at M2.
+- `gradle.properties`: `supportedSparkVersions` grows from `3.5` as each 4.x minor turns green (ADR-002), `spark=4.1` at M2.
 - `build.gradle`: `scalaTestVersions` map only knows `2.11`/`2.12` (line 81); `numpyVersions` keyed by 3.6/3.7;
   version suffix logic assumes `-<sparkMajor>` and `supportedSparkVersions` list.
 - `gradle/scala.gradle`: `-target:jvm-${minSupportedJavaVersion}` must become `-release 17`; macro paradise plugin is
@@ -264,7 +269,7 @@ Grouped by module; file paths relative to repo root. Counts are from grep on 202
 - `core/src/test/resources/log4j.properties` and the LDAP integ suites that ship it → `log4j2.properties`.
 - `ci/sparklingWaterPipeline.groovy`, `Jenkinsfile*`, `ci/build.gradle`: Spark matrix from `supportedSparkVersions`
   (3.5, 4.1, 4.2, 4.3), Python matrix per Spark minor (3.10 only for 4.1/4.2), JDK 17 and 21 images, Hadoop 3 tarballs
-  only, Databricks jobs on DBR 18 (4.1) and DBR 19 (4.2, JDK 21), EMR 8 templates in `templates/`.
+  only, Databricks jobs on DBR 18 (4.1) and DBR 19 (4.3, JDK 21), EMR 8 templates in `templates/`.
 - Cross-minor guard test: a small CI job that takes the 4.3 assembly and starts `H2OContext` on 4.1 and 4.2 must
   **fail** with the version-mismatch message (protects the policy in section 1), and the 4.1 assembly must start on 4.1.
 - Docs: `doc/src/site/sphinx/{install,deployment,devel}` mention Spark 2.x/3.x, Java 8, Python 3.6; `migration_guide.rst`
@@ -293,7 +298,7 @@ Grouped by module; file paths relative to repo root. Counts are from grep on 202
    `DefaultParamsWriter` paramMap, arrays, Java collections), never Java-serialized Scala collections.
 8. **Runtime matrix** encoded once per Spark minor in `gradle-spark4.{1,2,3}.properties` and consumed by Gradle, CI,
    `setup.py`, Docker, docs (no duplicated version lists). Anything that is the same for all 4.x lives in `gradle.properties`.
-9. **Test environment**: JDK 17 default, JDK 21 in the matrix if H2O-3 target supports it; ANSI mode on in all tests.
+9. **Test environment**: JDK 17 default, JDK 21 in the matrix (ADR-001, `-PjavaToolchainVersion=21`); ANSI mode on in all tests.
 
 ## 5. Phased plan
 
@@ -301,7 +306,8 @@ Grouped by module; file paths relative to repo root. Counts are from grep on 202
 - [ADR-001](adr/ADR-001-h2o-line-and-jdk21.md): H2O-3 target line for Spark 4 and JDK 21 (DBR 18/19): 3.46.0.6 OSS
   for M1–M3 with `-allow_unsupported_java` passed by Sparkling Water on Java 21; H2O-3 Secure later (step 5.12).
 - [ADR-002](adr/ADR-002-support-matrix.md): Support matrix for `master`: keep only 3.5; drop 2.x and 3.0–3.4 (no Databricks runtime ships 3.4, decided
-  2026-11-10); 4.0, 4.1, 4.2, 4.3 as per-minor artifacts from one source tree, each added only when its build is green.
+  2026-11-10); 4.1, 4.2, 4.3 as per-minor artifacts from one source tree, each added only when its build is green;
+  DBR 19 ships 4.3, so 4.3 comes before the upstream-only 4.2; 4.0 is a porting step only (amended 2026-11-29).
 - [ADR-003](adr/ADR-003-remove-flow-proxy.md): Flow UI: remove the driver-side proxy and extension servlets from the
   Spark 4 line; Python and R clients connect to the H2O leader directly (replacement out of scope).
 - [ADR-004](adr/ADR-004-remove-repl.md): Embedded Scala REPL: drop (only consumer is the Flow Scala cell).
@@ -310,20 +316,20 @@ Grouped by module; file paths relative to repo root. Counts are from grep on 202
 
 **Phases 1–5** are maintained in `design/RENOVATION_PLAN.md` (narrative) and as `tk` tickets in `.tickets/`
 (execution order). In short: shrink the surface and remove Flow/REPL on Spark 3.5/2.12 → Gradle 8/JDK 17/Scala 2.13 →
-M1 on DBR 16.4 LTS → Spark 4.0 (`utils` → `scoring` → `py-scoring` first, then `core`/`ml`) → M2 on DBR 17.3 LTS →
-Spark 4.1/4.2 + JDK 21 → M3 on DBR 18/19 → Spark 4.3, CI, docs, release.
+M1 on DBR 16.4 LTS → port through Spark 4.0 to 4.1 (`utils` → `scoring` → `py-scoring` first, then `core`/`ml`) → M2 on
+DBR 18 LTS (JDK 17) → JDK 21 + Spark 4.3 → M3 on DBR 18/19 → Spark 4.2, CI, docs, release.
 
 ## 6. Definition of done
 
 - **MOJO deployment on Azure Databricks**: the `scoring` assembly jar and the `h2o_pysparkling_scoring` wheel install
-  as cluster libraries on DBR 16.4 LTS (2.13), 17.3 LTS, 18 LTS and 19 (dedicated mode); an `H2OMOJOModel` saved by
+  as cluster libraries on DBR 16.4 LTS (2.13), 18 LTS (JDK 17 and 21) and 19 (dedicated mode); an `H2OMOJOModel` saved by
   3.46.0.x loads, transforms a DataFrame and round-trips through Spark ML pipeline persistence, in Scala and Python.
 - **Training on Azure Databricks**: the full assembly jar and the PySparkling wheel install as cluster libraries and the
   Databricks CI job (`ci/Jenkinsfile-databricks`, Scala + Python) passes on the same runtimes; `H2OContext` starts with
   the internal backend. AWS Databricks is best-effort.
-- `./gradlew build check -Pspark=<v>` passes for `v` in 4.0, 4.1, 4.2, 4.3 on JDK 17 (and JDK 21 if ADR-001 includes it),
+- `./gradlew build check -Pspark=<v>` passes for `v` in 4.1, 4.2, 4.3 on JDK 17 and with `-PjavaToolchainVersion=21` (ADR-001),
   internal and external backend, from the same commit with no per-minor source directories.
-- `./gradlew :sparkling-water-py:testPython -Pspark=<v>` passes for Python 3.10–3.13 on 4.1/4.2 and 3.11–3.13 on 4.3.
+- `./gradlew :sparkling-water-py:testPython -Pspark=<v>` passes for Python 3.10–3.12 on 4.1/4.2 and 3.11–3.13 on 4.3.
 - Best-effort, not a gate: `./gradlew :sparkling-water-r:test -Pspark=<v>` passes with sparklyr 1.9.x for all three.
 - Integration tests (`integTest`, `integTestPython`) pass on standalone and Kubernetes clusters for all three minors.
 - The cross-minor guard test passes (4.3 artifact refuses 4.1/4.2; each artifact starts on its own minor).
