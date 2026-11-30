@@ -1,6 +1,6 @@
 ---
 id: kakoj9
-status: open
+status: closed
 type: feature
 effort: normal
 children:
