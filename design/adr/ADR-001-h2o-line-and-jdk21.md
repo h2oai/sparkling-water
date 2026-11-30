@@ -10,8 +10,8 @@
 
 - Sparkling Water is pinned to open-source H2O-3 3.46.0.6, the last open-source release that supports Sparkling Water.
   `H2O.main` refuses Java versions outside 8–17.
-- DBR 16.4 LTS (M1) and 17.3 LTS (M2) run JDK 17. DBR 18 LTS defaults to JDK 21 and DBR 19 supports JDK 21 only, so M3
-  needs the internal backend's H2O nodes to run on Java 21.
+- M1 (DBR 16.4 LTS) and M2 (DBR 18 LTS on its JDK 17 fallback, ADR-002) run JDK 17. DBR 18 LTS defaults to JDK 21
+  and DBR 19 supports JDK 21 only, so M3 needs the internal backend's H2O nodes to run on Java 21.
 - H2O-3 Secure, a commercial line with Java 21 support, is available to this project.
 - H2O 3.46.0.6 has three ways past its Java check: the JVM properties `sys.ai.h2o.debug.allowJavaVersions` and
   `sys.ai.h2o.debug.noJavaVersionCheck`, and the H2O argument `-allow_unsupported_java`. The argument makes H2O run

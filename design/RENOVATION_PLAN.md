@@ -6,8 +6,9 @@ training second; Flow UI removed, not ported).
 
 Milestones (each is a demo on a real Azure Databricks cluster, scoring (a) before training (b)):
 - **M1** – current code, Scala 2.13, Spark 3.5 → DBR 16.4 LTS (Scala 2.13 variant, JDK 17).
-- **M2** – Spark 4.0 → DBR 17.3 LTS (JDK 17).
-- **M3** – Spark 4.1 / 4.3 → DBR 18 LTS / 19 (JDK 21).
+- **M2** – Spark 4.1 → DBR 18 LTS on its JDK 17 fallback. The port goes through Spark 4.0, which is never shipped
+  (ADR-002).
+- **M3** – JDK 21: Spark 4.1 → DBR 18 LTS (default JDK) and Spark 4.3 → DBR 19.
 - **M4** – Spark 4.2 upstream build (no Databricks runtime ships it).
 
 Rules for every step:
@@ -18,7 +19,7 @@ Rules for every step:
   closes when its children do.
 - Each step names its verification command and is done only when it passes. Whenever a step touches the build graph,
   shared Gradle logic, source-set selection or generated code, the gate is additionally
-  `./gradlew build -x check -Pspark=3.5` (Phase 1–2) or `-Pspark=4.0` (Phase 3+).
+  `./gradlew build -x check -Pspark=3.5` (Phase 1–2), `-Pspark=4.0` (Phase 3 until 3.14a) or `-Pspark=4.1` (from 3.14a).
 - Decisions go to `design/adr/ADR-NNN-*.md`. `∥` marks steps that may run in parallel with their neighbours.
 - Scoring lane first: `utils` → `scoring` → `assembly-scoring` → `py-scoring` → Databricks demo. Training-only and
   non-Databricks work never blocks it.
@@ -65,7 +66,7 @@ Rules for every step:
   Done: [ADR-003](adr/ADR-003-remove-flow-proxy.md), [ADR-004](adr/ADR-004-remove-repl.md).
 - **0.7 ADR-001 H2O-3 line and JDK 21.** `∥` Options: 3.46.0.6 OSS + `sys.ai.h2o.debug.allowJavaVersions=21` set by
   Sparkling Water in the executor before `H2OStarter.start`; H2O-3 Secure with Java 21; external backend only on DBR 18/19.
-  Needed before M3, not before M1/M2 (both are JDK 17). Ticket 4.5 is rewritten from the chosen option when this closes.
+  Needed before M3, not before M1/M2 (both run JDK 17). Ticket 4.5 is rewritten from the chosen option when this closes.
   Done: [ADR-001](adr/ADR-001-h2o-line-and-jdk21.md): 3.46.0.6 OSS with `-allow_unsupported_java` on Java 21, H2O-3 Secure
   later (5.12); evidence in `design/jdk21-spike-2026-11.md`.
   Verify: `design/adr/ADR-001-*.md` merged and linked from this plan.
@@ -169,12 +170,14 @@ Scoring lane first (1.1–1.12), then training-only removals and ports (1.13–1
 - **2.8 M1b: training on Azure Databricks.** Full `_2.13` assembly + wheel, `ci/databricksTests`, 1.3 fixtures load.
   Output: update `design/databricks-baseline-2026-11.md`. **Milestone M1.**
 
-## Phase 3 – Spark 4.0 → M2 (DBR 17.3 LTS, JDK 17)
+## Phase 3 – Spark 4.0 port, then Spark 4.1 → M2 (DBR 18 LTS, JDK 17)
 
-Scoring lane (3.1–3.7, blocking), then training lane (3.8–3.16, does not block scoring).
+Spark 4.0 is the porting step: each module is first made to compile and pass on `-Pspark=4.0`, which is never added to
+`supportedSparkVersions`, released or run in CI (ADR-002). Spark 4.1 is what M2 ships. Scoring lane (3.1–3.7,
+blocking), then training lane (3.8–3.16, does not block scoring).
 
-- **3.1 `gradle-spark4.0.properties`** (Spark 4.0.0, Scala 2.13.16, JDK 17 target, Python 3.12, `databricksVersion=17.3`);
-  not yet in `supportedSparkVersions`. Verify: `./gradlew help -Pspark=4.0`.
+- **3.1 `gradle-spark4.0.properties`** (Spark 4.0.0, Scala 2.13.16, bytecode target 17, Python 3.12, no
+  `databricksVersion`); porting only, never in `supportedSparkVersions`. Verify: `./gradlew help -Pspark=4.0`.
 - **3.2 `macros`, `utils` on 4.0.** `hiveClassesArePresent`; 4.x copy of `expose.SparkUserDefinedFunction` (constructor takes
   `Option[Encoder[_]]`) next to the 3.5 one; cut `utils`'s test dependency on `:sparkling-water-core`/`testArchives` by
   moving the one `TestUtils` helper into `utils/src/test` (`getLocalDir` needs no change: `SparkConf` extends
@@ -185,8 +188,12 @@ Scoring lane (3.1–3.7, blocking), then training lane (3.8–3.16, does not blo
 - **3.4 `assembly-scoring` on 4.0.** Exclusions re-derived from the 4.0 dependency tree; `bin/check-duplicate-classes.sh`
   committed. Verify: `:sparkling-water-assembly-scoring:shadowJar -Pspark=4.0` + the checker; 3.5 still green.
 - **3.5 `py-scoring` on 4.0** (Python 3.12). Verify: `:sparkling-water-py-scoring:testPython -Pspark=4.0`.
-- **3.6 M2a: MOJO scoring on Azure Databricks.** 0.2 runner with the 1.2 fixtures on DBR 17.3 LTS dedicated cluster.
-  **Milestone M2a.**
+- **3.5a `gradle-spark4.1.properties` + scoring lane on 4.1.** Spark 4.1.0, Scala 2.13.16 (the DBR 18 LTS patch),
+  bytecode target 17, Python 3.10–3.12, `databricksVersion=18.x-scala2.13`; `macros`, `utils`, `api-generation`,
+  `scoring`, `assembly-scoring`, `py-scoring` on `-Pspark=4.1`, cross-minor shims only. Verify:
+  `:sparkling-water-scoring:test :sparkling-water-py-scoring:testPython -Pspark=4.1`.
+- **3.6 M2a: MOJO scoring on Azure Databricks.** 3.5a jar + wheel through the 0.2 runner with the 1.2 fixtures on a DBR
+  18 LTS dedicated cluster switched to its JDK 17 fallback. **Milestone M2a.**
 - **3.7 `extensions` on 4.0.** Verify: module test.
 - **3.8 `core` – Spark UI tab sources per Spark line.** Move `SparklingWaterInfoPage`, `SparklingWaterUITab`,
   `CrossSparkUtils` implementations into `core/src/main/scala_spark_3.5` (javax) and `scala_spark_others` (jakarta);
@@ -200,34 +207,38 @@ Scoring lane (3.1–3.7, blocking), then training lane (3.8–3.16, does not blo
 - **3.11 `core` – external backend rest + `DefaultParams*` SparkSession overloads.** Verify: core tests, external backend suite.
 - **3.12 `ml` on 4.0** (+ regenerate). Verify: `:sparkling-water-ml:test -Pspark=4.0`, ANSI on.
 - **3.13 `examples`, `benchmarks`, `doc` on 4.0.** Verify: `./gradlew build test -Pspark=4.0`.
-- **3.14 Full `assembly` + `assembly-extensions` on 4.0; advertise 4.0.** Exclusions, checker, `supportedSparkVersions=3.5 4.0`.
-  Verify: `:sparkling-water-assembly:shadowJar -Pspark=4.0` + checker; `./gradlew build -Pspark=3.5` still green.
-- **3.15 PySparkling on 4.0** (Python 3.12). Verify: `:sparkling-water-py:testPython -Pspark=4.0`.
-- **3.16 M2b: training on Azure Databricks.** DBR 17.3 LTS dedicated cluster, `ci/databricksTests`, 1.3 fixtures; Spark UI
-  tab renders. Flip `spark=4.0` default. **Milestone M2.**
+- **3.14 Full `assembly` + `assembly-extensions` on 4.0.** Exclusions, checker. Verify:
+  `:sparkling-water-assembly:shadowJar -Pspark=4.0` + checker; `./gradlew build -Pspark=3.5` still green.
+- **3.14a Full tree on 4.1; advertise 4.1; delete the 4.0 property file.** `supportedSparkVersions=3.5 4.1`, assembly
+  exclusions re-derived from the 4.1 tree; `gradle-spark4.0.properties` goes. Verify: `./gradlew build test -Pspark=4.1`
+  + checker; `./gradlew build -Pspark=3.5` still green.
+- **3.15 PySparkling on 4.1** (Python 3.12). Verify: `:sparkling-water-py:testPython -Pspark=4.1`.
+- **3.16 M2b: training on Azure Databricks.** DBR 18 LTS dedicated cluster on its JDK 17 fallback, `ci/databricksTests`,
+  1.3 fixtures; Spark UI tab renders. Flip the `spark=4.1` default (ADR-002). **Milestone M2.**
 
-## Phase 4 – Spark 4.1 / 4.3 → M3 (DBR 18 LTS / 19, JDK 21)
+## Phase 4 – JDK 21 and Spark 4.3 → M3 (DBR 18 LTS / 19, JDK 21)
 
-- **4.1 Property files 4.1 and 4.3 + scoring lane build.** `macros`, `utils`, `api-generation`, `scoring`,
-  `assembly-scoring`, `py-scoring` on `-Pspark=4.1` and `-Pspark=4.3`; cross-minor shims only.
-  Verify: `:sparkling-water-scoring:test :sparkling-water-py-scoring:testPython` per minor.
-- **4.2 M3a: scoring on JDK 21.** `scoring` + `py-scoring` need no H2O node. Verify: scoring tests on JDK 21; 0.2 runner
-  with the 1.2 fixtures on DBR 18 LTS and 19. **Milestone M3a.**
-- **4.3 Full-tree build on 4.1 and 4.3; advertise.** `./gradlew build test -Pspark=4.1` / `-Pspark=4.3`; add both to
-  `supportedSparkVersions`.
+- **4.1 `gradle-spark4.3.properties` + scoring lane build.** `macros`, `utils`, `api-generation`, `scoring`,
+  `assembly-scoring`, `py-scoring` on `-Pspark=4.3`; cross-minor shims only (`headerSparkPage` gains a parameter).
+  Verify: `:sparkling-water-scoring:test :sparkling-water-py-scoring:testPython -Pspark=4.3`.
+- **4.2 M3a: scoring on JDK 21.** `scoring` + `py-scoring` need no H2O node. Verify: scoring tests with
+  `-PjavaToolchainVersion=21` (the test JVM reports 21); 0.2 runner with the 1.2 fixtures on DBR 18 LTS (default JDK)
+  and 19. **Milestone M3a.**
+- **4.3 Full-tree build on 4.3; advertise.** `./gradlew build test -Pspark=4.3`; add 4.3 to `supportedSparkVersions`.
 - **4.4 Cross-minor guard test.** Each artifact refuses the other minor (4.1 vs 4.3). Verify: new test in `core`.
 - **4.5 JDK 21 for training per ADR-001.** Internal backend: both start paths add `-allow_unsupported_java` when the
   Java major version of the JVM starting H2O is in one explicit list (`21`), and log one warning; no user option, no JVM
   options. Unit test for the list on both sides; H2O-dependent suites, XGBoost included, on JDK 21 on Linux;
-  `H2OMOJOPipelineModel` suites on JDK 21 (licence). Verify: `./gradlew test -Pspark=4.3` on JDK 21.
-- **4.6 PySparkling on 4.1/4.3.** Verify: `testPython` per minor.
-- **4.7 M3b: training on Azure Databricks.** DBR 18 LTS and 19 dedicated clusters, `ci/databricksTests`, renovated
+  `H2OMOJOPipelineModel` suites on JDK 21 (licence). Verify: `./gradlew test -Pspark=<v> -PjavaToolchainVersion=21` for
+  4.1 and 4.3, with the test JVM reporting Java 21.
+- **4.6 PySparkling on 4.3.** Verify: `:sparkling-water-py:testPython -Pspark=4.3`.
+- **4.7 M3b: training on Azure Databricks.** DBR 18 LTS (default JDK 21) and 19 dedicated clusters, `ci/databricksTests`, renovated
   artifact with `JAVA_OPTIONS=''`; record each executor's Java version, JVM options and H2O self-check (ADR-001). **Milestone M3.**
 
 ## Phase 5 – Breadth, CI, docs, release
 
 - **5.1 Azure Databricks CI job.** `ci/Jenkinsfile-databricks` rewritten for Azure and the current CLI; reads
-  `databricksVersion` per property file; matrix over 16.4 LTS (2.13), 17.3 LTS, 18 LTS, 19; scoring runner + full
+  `databricksVersion` per property file; matrix over 16.4 LTS (2.13), 18 LTS (JDK 17 and 21), 19; scoring runner + full
   tests; dedicated access mode in the cluster JSON.
 - **5.2 Spark 4.2 upstream build** (M4, lower priority: no Databricks runtime ships 4.2). Property file + `-Pspark=4.2`
   build and tests on standalone; 1.2 fixtures load in the 4.2 scoring suite; guard test extended so the 4.2 artifact
@@ -237,13 +248,14 @@ Scoring lane (3.1–3.7, blocking), then training lane (3.8–3.16, does not blo
 - **5.4 rsparkling** on 4.x with sparklyr ≥ 1.9. Lowest priority, best-effort; R on Kubernetes is not supported (ADR-003).
 - **5.5 Standalone Spark 4.x CI matrix** with `integTest`/`integTestPython`.
 - **5.6 Kubernetes images** for 4.x with `integTest` on K8s.
-- **5.7 EMR 8 templates.**
+- **5.7 EMR templates** for the first EMR release that ships a supported Spark minor (EMR 8.x ships 4.0, which is not
+  shipped).
 - **5.8 YARN external backend** launcher on 4.x.
 - **5.9 Docs.** `migration_guide.rst` 3.46→4.x incl. Flow/REPL removal and `flowURL` behaviour; Azure Databricks pages
   updated with dedicated-mode, MOJO deployment and autoscaling notes; README badges; `REPO_INDEX.md` refresh.
 - **5.9a CODEOWNERS.** Restore `.github/CODEOWNERS` (deleted on `mm/refactoring` to avoid review requests on every
   PR) from `master`, review the owners and add path owners for the new layout; last PR before merging into `master`.
-- **5.10 Release.** Version suffixes `-4.0/-4.1/-4.2/-4.3`, Maven `_2.13`, PyPI `h2o_pysparkling_4.x` and
+- **5.10 Release.** Version suffixes `-4.1/-4.2/-4.3`, Maven `_2.13`, PyPI `h2o_pysparkling_4.x` and
   `h2o_pysparkling_scoring_4.x`, S3 layout.
 - **5.11 Research: elastic H2O (placeholder).** Whether newer Spark (decommissioning, dynamic allocation, stage-level
   scheduling) or Databricks autoscaling controls let the internal backend follow a changing cluster, which 0.3b showed

@@ -22,15 +22,16 @@ in `H2OContext` (`runningOnCorrectSpark`) stay.
 
 1. **`master` supports Spark 3.5 only, until the first 4.x minor is green.** Spark 2.3, 2.4 and 3.0–3.4 are dropped:
    their property files, `scala_spark_<X.Y>` directories, CI entries and docs go (steps 1.4 and 1.5).
-2. **Spark 4.x minors are added one at a time: 4.0, then 4.1 and 4.3, then 4.2.** A minor joins
-   `supportedSparkVersions` only when its full build and tests are green. Until then it can be built explicitly
-   (`-Pspark=<X.Y>`) but is not advertised, released or in the default CI matrix.
+2. **Spark 4.x minors are added one at a time: 4.1, then 4.3, then 4.2.** A minor joins `supportedSparkVersions` only
+   when its full build and tests are green. Until then it can be built explicitly (`-Pspark=<X.Y>`) but is not
+   advertised, released or in the default CI matrix. **Spark 4.0 is a porting step only:** modules are first ported on
+   `-Pspark=4.0`, which never joins `supportedSparkVersions`, is never released or run in CI, and whose property file
+   is deleted once 4.1 is green. DBR 17.3 LTS is not supported.
 3. **One source tree for all minors.** Differences between 4.x minors live in `gradle-spark<X.Y>.properties`; where a
    private Spark signature differs, a shim in `utils` handles it, not a per-minor source directory.
 4. **One artifact per minor**, with the existing `-<X.Y>` version suffix.
-5. **The default `spark=` follows the Databricks LTS that is the primary target:** 3.5 today, 4.0 at M2, 4.1 once
-   DBR 18 LTS is the primary target. 4.2 is an upstream CI entry and never the default while no Databricks runtime
-   ships it.
+5. **The default `spark=` follows the Databricks LTS that is the primary target:** 3.5 today, 4.1 at M2 (DBR 18 LTS). 4.2
+   is an upstream CI entry and never the default while no Databricks runtime ships it.
 6. **A minor is dropped from `supportedSparkVersions` only by a new ADR.** This includes 3.5 once DBR 16.4 LTS leaves
    support.
 
@@ -50,6 +51,10 @@ Python range of PySparkling. Both follow the plan and get their own ADR if they 
 
 ## Amendment 2026-11-29
 
-The context first mapped DBR 19 to Spark 4.2. The Databricks release notes list DBR 19 as Spark 4.3.0 and no runtime
-with Spark 4.2. Decisions 2 and 5 now order the minors 4.0, 4.1 and 4.3, then 4.2, and treat 4.2 as the upstream-only
-minor. The other decisions are unchanged.
+- The context first mapped DBR 19 to Spark 4.2. The Databricks release notes list DBR 19 as Spark 4.3.0 and no runtime
+  with Spark 4.2, so 4.3 comes before 4.2 and 4.2 is the upstream-only minor.
+- Spark 4.0 is reduced to a porting step: the project does not need it, and of the Databricks runtimes only DBR 17.3
+  LTS ships it. M2 is Spark 4.1 on DBR 18 LTS with its JDK 17 fallback, and the default becomes 4.1 at M2.
+
+Decisions 2 and 5 were changed accordingly (originally: 4.0, then 4.1 and 4.2, then 4.3; default 4.0 at M2, 4.1
+later; 4.3 upstream-only). The other decisions are unchanged.
