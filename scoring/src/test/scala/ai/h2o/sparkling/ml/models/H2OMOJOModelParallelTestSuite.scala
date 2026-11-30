@@ -17,16 +17,14 @@
 
 package ai.h2o.sparkling.ml.models
 
-import ai.h2o.sparkling.{SparkTestContext, TestUtils}
-import org.apache.spark.sql.{DataFrame, SparkSession}
+import ai.h2o.sparkling.SparkOnlyTestContext
+import org.apache.spark.sql.DataFrame
 import org.junit.runner.RunWith
 import org.scalatest.FunSuite
 import org.scalatest.junit.JUnitRunner
 
 @RunWith(classOf[JUnitRunner])
-class H2OMOJOModelParallelTestSuite extends FunSuite with SparkTestContext {
-
-  override def createSparkSession(): SparkSession = sparkSession("local[*]")
+class H2OMOJOModelParallelTestSuite extends FunSuite with SparkOnlyTestContext {
 
   private lazy val prostateDataFrame: DataFrame = spark.read
     .option("header", "true")
@@ -68,6 +66,10 @@ class H2OMOJOModelParallelTestSuite extends FunSuite with SparkTestContext {
     }
 
     val referenceDataset = scoreWithBinomialModel()
-    results.foreach(TestUtils.assertDataFramesAreIdentical(referenceDataset, _))
+    val expected = referenceDataset.collect().map(_.toString).sorted.toSeq
+    results.zipWithIndex.foreach {
+      case (result, i) =>
+        assert(result.collect().map(_.toString).sorted.toSeq == expected, s"The thread $i scored different rows.")
+    }
   }
 }

@@ -19,20 +19,18 @@ package ai.h2o.sparkling.ml.models
 
 import java.sql.{Date, Timestamp}
 import ai.h2o.mojos.runtime.utils.MojoDateTime
-import ai.h2o.sparkling.SparkTestContext
+import ai.h2o.sparkling.SparkOnlyTestContext
 import org.apache.spark.ml.{Pipeline, PipelineModel}
 import org.apache.spark.sql.functions._
 import org.apache.spark.sql.types._
-import org.apache.spark.sql.{DataFrame, Row, SparkSession}
+import org.apache.spark.sql.{DataFrame, Row}
 import org.junit.runner.RunWith
 import org.scalatest.{FunSuite, Matchers}
 import org.scalatest.Inspectors._
 import org.scalatest.junit.JUnitRunner
 
 @RunWith(classOf[JUnitRunner])
-class H2OMOJOPipelineModelTestSuite extends FunSuite with SparkTestContext with Matchers {
-
-  override def createSparkSession(): SparkSession = sparkSession("local[*]")
+class H2OMOJOPipelineModelTestSuite extends FunSuite with SparkOnlyTestContext with Matchers {
 
   private val PredictionCol = "prediction"
   private lazy val prostateTestData: DataFrame =
@@ -43,13 +41,13 @@ class H2OMOJOPipelineModelTestSuite extends FunSuite with SparkTestContext with 
 
   test("Mojo pipeline can be saved and loaded") {
     val pipeline = new Pipeline().setStages(Array(prostateMojoPipeline))
-    pipeline.write.overwrite().save("ml/build/pipeline")
-    val loadedPipeline = Pipeline.load("ml/build/pipeline")
+    pipeline.write.overwrite().save("scoring/build/pipeline")
+    val loadedPipeline = Pipeline.load("scoring/build/pipeline")
 
     val model = loadedPipeline.fit(prostateTestData)
 
-    model.write.overwrite().save("ml/build/pipeline_model")
-    val loadedModel = PipelineModel.load("ml/build/pipeline_model")
+    model.write.overwrite().save("scoring/build/pipeline_model")
+    val loadedModel = PipelineModel.load("scoring/build/pipeline_model")
 
     loadedModel.transform(prostateTestData).take(1)
   }
