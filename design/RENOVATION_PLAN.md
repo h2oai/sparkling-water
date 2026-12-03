@@ -124,7 +124,8 @@ Scoring lane first (1.1–1.12), then training-only removals and ports (1.13–1
   byte-identical on 3.5; `:sparkling-water-py-scoring:testPython`.
 - **1.12a Drop `pkg_resources` from the PySparkling initializer.** The initializer imports `pkg_resources`, which recent
   setuptools removed, so released PySparkling fails at import (found by 0.2a). Use `importlib.metadata` in the
-  `py-scoring` initializer; remove the `setuptools<80` pin from `run_local.sh`. Verify: scoring `testPython`; `run_local.sh` green.
+  `py-scoring` initializer; `run_local.sh` keeps the `setuptools<80` pin only for the released package. Verify:
+  scoring `testPython`; `run_local.sh` green with a local build and no setuptools.
 - **1.13 Remove the REPL module** (ADR-004). `settings.gradle`, the root project lists, `core`/`utils`/`assembly`/`dist`
   references, `H2OConf` interpreter options and defaults, `spark.ext.h2o.repl.*`, `spark.repl.class.outputDir` in
   `checkSparkConf`, delete `core/.../backend/api/scalainterpreter/*` and its tests (they import the repl) and its
