@@ -232,6 +232,10 @@ Shadow jars: `assembly` (full), `assembly-scoring` (scoring only), `assembly-ext
 - Scala tests: ScalaTest `FunSuite` + JUnit runner. Base traits in `core/src/test`: `SparkTestContext`
   (creates `SparkSession`, default conf, backend mode from sys prop), `SharedH2OTestContext` (adds `hc`, cluster size 1),
   `TestUtils`. `ml` tests reuse them through the `testArchives` configuration of `core`.
+- `scoring` tests use their own `SparkOnlyTestContext` (local `SparkSession`, no H2O) and never depend on `core` or its
+  `testArchives`; they load the shared MOJO fixtures in `ml/src/test/resources` through an include list in
+  `scoring/build.gradle`. `H2OMOJOPipelineModelTestSuite` runs only with `-PtestMojoPipeline=true` and a Driverless AI
+  licence.
 - Test naming: `*TestSuite.scala`; integration suites in `src/integTest`; benchmarks in `src/bench`.
 - Python: pytest with fixtures in `conftest.py`; `algo_test_utils.py` has generic param-setter checks.
 - Every algorithm gets: Scala `H2O<Algo>TestSuite`, Python `test_<algo>.py`, and MOJO parameter coverage in
@@ -282,6 +286,6 @@ Target goal for Spark 4.1/4.2/4.3 support (Scala 2.13, Java 17+, jakarta servlet
 | Add/alter generated algo API | `api-generation/.../common/AlgorithmConfigurations.scala` + templates in `scala/`, `python/`, `r/` |
 | Python wrapper base | `py/src/ai/h2o/sparkling/ml/H2OStageBase.py`, `py/src/ai/h2o/sparkling/H2OContext.py` |
 | R wrapper | `r/src/R/ai/h2o/sparkling/H2OContext.R` |
-| Test harness | `core/src/test/scala/ai/h2o/sparkling/{SparkTestContext,SharedH2OTestContext,TestUtils}.scala` |
+| Test harness | `core/src/test/scala/ai/h2o/sparkling/{SparkTestContext,SharedH2OTestContext,TestUtils}.scala`; scoring: `scoring/src/test/scala/ai/h2o/sparkling/SparkOnlyTestContext.scala` |
 | CI stages | `ci/sparklingWaterPipeline.groovy` |
 | Docs generation | `doc/src/main/scala/ai/h2o/sparkling/doc/generation/Runner.scala` |

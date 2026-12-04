@@ -21,8 +21,11 @@ import java.io.{ByteArrayOutputStream, NotSerializableException, ObjectOutputStr
 
 import hex.genmodel.easy.{EasyPredictModelWrapper, RowData}
 import org.apache.spark.sql.SparkSession
+import org.junit.runner.RunWith
+import org.scalatest.junit.JUnitRunner
 import org.scalatest.{FunSuite, Matchers}
 
+@RunWith(classOf[JUnitRunner])
 class H2OMOJOModelSparkRuntimeIndependencyTestSuite extends FunSuite with Matchers {
   def createSparkSession(): SparkSession = SparkSession.builder().master("local[*]").getOrCreate()
 

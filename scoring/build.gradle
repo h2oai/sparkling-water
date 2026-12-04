@@ -8,6 +8,20 @@ sourceSets {
       srcDirs += 'src-gen/main/scala'
     }
   }
+  test {
+    resources {
+      // The MOJO fixtures are shared with ml, py, py-scoring and R tests, which read them by path; take only the ones
+      // the scoring suites load from the classpath.
+      srcDir "$rootDir/ml/src/test/resources"
+      include 'binom_model_prostate.mojo'
+      include 'mojo2data/**'
+      include 'mojo2_multiple_outputs/**'
+      include 'daiMojos/**'
+      include 'daiMojoShapley/**'
+      include 'daiMojoShapleyInternal/**'
+      include 'daiPredictionInterval/**'
+    }
+  }
 }
 
 spotless {
@@ -32,6 +46,26 @@ dependencies {
   compileOnly("org.apache.spark:spark-mllib_${scalaBaseVersion}:${sparkVersion}")
   compileOnly(project(":sparkling-water-macros"))
   compileOnly("org.scala-lang:scala-library:${scalaVersion}")
+
+  // Spark-only test classpath: no dependency on :sparkling-water-core or its testArchives, so the scoring suites
+  // compile and run before core is ported to a new Spark, Scala or JDK.
+  testImplementation("org.apache.spark:spark-core_${scalaBaseVersion}:${sparkVersion}")
+  testImplementation("org.apache.spark:spark-sql_${scalaBaseVersion}:${sparkVersion}")
+  testImplementation("org.apache.spark:spark-mllib_${scalaBaseVersion}:${sparkVersion}")
+  testImplementation("org.scala-lang:scala-library:${scalaVersion}")
+  testImplementation("org.scalatest:scalatest_${scalaBaseVersion}:${scalaTestVersion}")
+  testImplementation("junit:junit:4.11")
+}
+
+test {
+  // Relative paths in the suites (examples/smalldata, ml/src/test/resources) resolve against the root project.
+  workingDir = rootDir
+  maxHeapSize = "4g"
+  forkEvery = 1
+  // H2OMOJOPipelineModel needs a Driverless AI licence (DRIVERLESS_AI_LICENSE_FILE or _KEY); CI sets -PtestMojoPipeline=true.
+  if (project.property("testMojoPipeline") != "true") {
+    exclude 'ai/h2o/sparkling/ml/models/H2OMOJOPipelineModelTestSuite*'
+  }
 }
 
 task cleanGeneratedApi(type: Delete) {

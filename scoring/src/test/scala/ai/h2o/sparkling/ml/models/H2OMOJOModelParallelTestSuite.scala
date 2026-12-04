@@ -17,16 +17,14 @@
 
 package ai.h2o.sparkling.ml.models
 
-import ai.h2o.sparkling.{SparkTestContext, TestUtils}
-import org.apache.spark.sql.{DataFrame, SparkSession}
+import ai.h2o.sparkling.SparkOnlyTestContext
+import org.apache.spark.sql.DataFrame
 import org.junit.runner.RunWith
 import org.scalatest.FunSuite
 import org.scalatest.junit.JUnitRunner
 
 @RunWith(classOf[JUnitRunner])
-class H2OMOJOModelParallelTestSuite extends FunSuite with SparkTestContext {
-
-  override def createSparkSession(): SparkSession = sparkSession("local[*]")
+class H2OMOJOModelParallelTestSuite extends FunSuite with SparkOnlyTestContext {
 
   private lazy val prostateDataFrame: DataFrame = spark.read
     .option("header", "true")
@@ -68,6 +66,22 @@ class H2OMOJOModelParallelTestSuite extends FunSuite with SparkTestContext {
     }
 
     val referenceDataset = scoreWithBinomialModel()
-    results.foreach(TestUtils.assertDataFramesAreIdentical(referenceDataset, _))
+    results.foreach(assertDataFramesAreIdentical(referenceDataset, _))
+  }
+
+  // Spark-only copy of core's TestUtils.assertDataFramesAreIdentical: scoring tests must not depend on core.
+  private def assertDataFramesAreIdentical(expected: DataFrame, produced: DataFrame): Unit = {
+    assert(expected.schema == produced.schema, s"Schemas differ: ${expected.schema} vs ${produced.schema}")
+    val expectedCount = expected.count()
+    val producedCount = produced.count()
+    assert(expectedCount == producedCount, s"Expected $expectedCount rows, produced $producedCount.")
+    val expectedDistinct = expected.distinct().count()
+    val producedDistinct = produced.distinct().count()
+    assert(
+      expectedDistinct == producedDistinct,
+      s"Expected $expectedDistinct distinct rows, produced $producedDistinct.")
+    val missing = expected.except(produced).count()
+    val extra = produced.except(expected).count()
+    assert(missing == 0 && extra == 0, s"$missing expected rows are missing and $extra produced rows are extra.")
   }
 }
