@@ -66,10 +66,22 @@ class H2OMOJOModelParallelTestSuite extends FunSuite with SparkOnlyTestContext {
     }
 
     val referenceDataset = scoreWithBinomialModel()
-    val expected = referenceDataset.collect().map(_.toString).sorted.toSeq
-    results.zipWithIndex.foreach {
-      case (result, i) =>
-        assert(result.collect().map(_.toString).sorted.toSeq == expected, s"The thread $i scored different rows.")
-    }
+    results.foreach(assertDataFramesAreIdentical(referenceDataset, _))
+  }
+
+  // Spark-only copy of core's TestUtils.assertDataFramesAreIdentical: scoring tests must not depend on core.
+  private def assertDataFramesAreIdentical(expected: DataFrame, produced: DataFrame): Unit = {
+    assert(expected.schema == produced.schema, s"Schemas differ: ${expected.schema} vs ${produced.schema}")
+    val expectedCount = expected.count()
+    val producedCount = produced.count()
+    assert(expectedCount == producedCount, s"Expected $expectedCount rows, produced $producedCount.")
+    val expectedDistinct = expected.distinct().count()
+    val producedDistinct = produced.distinct().count()
+    assert(
+      expectedDistinct == producedDistinct,
+      s"Expected $expectedDistinct distinct rows, produced $producedDistinct.")
+    val missing = expected.except(produced).count()
+    val extra = produced.except(expected).count()
+    assert(missing == 0 && extra == 0, s"$missing expected rows are missing and $extra produced rows are extra.")
   }
 }
