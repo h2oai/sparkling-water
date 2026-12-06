@@ -17,6 +17,7 @@
 
 package ai.h2o.sparkling.api.generation.common
 
+import ai.h2o.sparkling.utils.MetricNameConverter
 import water.api.API
 
 trait MetricResolver {

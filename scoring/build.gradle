@@ -14,6 +14,7 @@ sourceSets {
       // the scoring suites load from the classpath.
       srcDir "$rootDir/ml/src/test/resources"
       include 'binom_model_prostate.mojo'
+      include 'gbm_cv.mojo'
       include 'mojo2data/**'
       include 'mojo2_multiple_outputs/**'
       include 'daiMojos/**'

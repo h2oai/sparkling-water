@@ -15,7 +15,7 @@
  * limitations under the License.
  */
 
-package ai.h2o.sparkling.api.generation.common
+package ai.h2o.sparkling.utils
 
 object MetricNameConverter {
   val h2oToSWExceptions: Map[String, (String, String)] = Map(

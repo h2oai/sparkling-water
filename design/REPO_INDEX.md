@@ -153,7 +153,7 @@ generated `spark.version`/`h2o.version`/`sw.version` (git-ignored).
   `FeatureEstimatorConfigurations`, `AutoMLConfiguration`, `GridSearchConfiguration`, `StackedEnsembleConfiguration`,
   `Word2VecConfiguration`, `MetricsConfigurations`. Resolvers (`ParameterResolver`, `OutputResolver`, `MetricResolver`)
   reflect over H2O schema classes; `IgnoredParameters`, `IgnoredOutputs`, `TypeExceptions`, `MetricFieldExceptions`,
-  `ParameterNameConverter`/`MetricNameConverter` hold the special cases. `*SubstitutionContext` are the data passed to templates.
+  `ParameterNameConverter` and `MetricNameConverter` (in `utils`, because `scoring` uses it at runtime) hold the special cases. `*SubstitutionContext` are the data passed to templates.
 - `scala/`, `python/`, `r/`: string-template objects (`AlgorithmTemplate`, `ParametersTemplate`, `MOJOModelTemplate`,
   `ModelMetricsTemplate`, `MOJOModelFactoryTemplate`, `ConfigurationTemplate`, …). Templates are plain Scala string
   interpolation; there is duplication across the three language families.
