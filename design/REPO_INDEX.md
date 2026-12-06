@@ -234,8 +234,12 @@ Shadow jars: `assembly` (full), `assembly-scoring` (scoring only), `assembly-ext
   `TestUtils`. `ml` tests reuse them through the `testArchives` configuration of `core`.
 - `scoring` tests use their own `SparkOnlyTestContext` (local `SparkSession`, no H2O) and never depend on `core` or its
   `testArchives`; they load the shared MOJO fixtures in `ml/src/test/resources` through an include list in
-  `scoring/build.gradle`. `H2OMOJOPipelineModelTestSuite` runs only with `-PtestMojoPipeline=true` and a Driverless AI
-  licence.
+  `scoring/build.gradle`. `H2OMOJOPipelineModelTestSuite` and `CrossVersionMOJOPipelineLoadTestSuite` run only with
+  `-PtestMojoPipeline=true` and a Driverless AI licence.
+- Persistence fixtures: `scoring/src/test/resources/sw_scoring_scala_2.12_3.46/` holds models and pipelines saved by
+  the Spark 3.5 / Scala 2.12 / H2O-3 3.46 build, with their inputs, transform output and exact output schema. They are
+  frozen; `ScoringFixtures` lists them and `CrossVersionMOJO*LoadTestSuite` load, score and re-save them on every build.
+  `./gradlew :sparkling-water-scoring:generateScoringFixtures` rewrites the set and refuses other Scala/Spark versions.
 - Test naming: `*TestSuite.scala`; integration suites in `src/integTest`; benchmarks in `src/bench`.
 - Python: pytest with fixtures in `conftest.py`; `algo_test_utils.py` has generic param-setter checks.
 - Every algorithm gets: Scala `H2O<Algo>TestSuite`, Python `test_<algo>.py`, and MOJO parameter coverage in

@@ -1,0 +1,1 @@
+{"class":"org.apache.spark.ml.PipelineModel","timestamp":1796531932233,"sparkVersion":"3.5.0","uid":"pipeline_a0a2ce25d5b0","paramMap":{"stageUids":["binom_model_prostate.mojo"]},"defaultParamMap":{}}

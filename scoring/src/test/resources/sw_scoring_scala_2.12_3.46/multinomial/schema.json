@@ -1,0 +1,70 @@
+{
+  "type" : "struct",
+  "fields" : [ {
+    "name" : "sepal_len",
+    "type" : "double",
+    "nullable" : true,
+    "metadata" : { }
+  }, {
+    "name" : "sepal_wid",
+    "type" : "double",
+    "nullable" : true,
+    "metadata" : { }
+  }, {
+    "name" : "petal_len",
+    "type" : "double",
+    "nullable" : true,
+    "metadata" : { }
+  }, {
+    "name" : "petal_wid",
+    "type" : "double",
+    "nullable" : true,
+    "metadata" : { }
+  }, {
+    "name" : "class",
+    "type" : "string",
+    "nullable" : true,
+    "metadata" : { }
+  }, {
+    "name" : "detailed_prediction",
+    "type" : {
+      "type" : "struct",
+      "fields" : [ {
+        "name" : "label",
+        "type" : "string",
+        "nullable" : true,
+        "metadata" : { }
+      }, {
+        "name" : "probabilities",
+        "type" : {
+          "type" : "struct",
+          "fields" : [ {
+            "name" : "Iris-setosa",
+            "type" : "double",
+            "nullable" : false,
+            "metadata" : { }
+          }, {
+            "name" : "Iris-versicolor",
+            "type" : "double",
+            "nullable" : false,
+            "metadata" : { }
+          }, {
+            "name" : "Iris-virginica",
+            "type" : "double",
+            "nullable" : false,
+            "metadata" : { }
+          } ]
+        },
+        "nullable" : false,
+        "metadata" : { }
+      } ]
+    },
+    "nullable" : true,
+    "metadata" : { }
+  }, {
+    "name" : "prediction",
+    "type" : "string",
+    "nullable" : true,
+    "metadata" : { }
+  } ]
+}

@@ -17,6 +17,7 @@
 
 package ai.h2o.sparkling.ml.models
 
+import ai.h2o.sparkling.ScoringTestUtils.assertDataFramesAreIdentical
 import ai.h2o.sparkling.SparkOnlyTestContext
 import org.apache.spark.sql.DataFrame
 import org.junit.runner.RunWith
@@ -67,21 +68,5 @@ class H2OMOJOModelParallelTestSuite extends FunSuite with SparkOnlyTestContext {
 
     val referenceDataset = scoreWithBinomialModel()
     results.foreach(assertDataFramesAreIdentical(referenceDataset, _))
-  }
-
-  // Spark-only copy of core's TestUtils.assertDataFramesAreIdentical: scoring tests must not depend on core.
-  private def assertDataFramesAreIdentical(expected: DataFrame, produced: DataFrame): Unit = {
-    assert(expected.schema == produced.schema, s"Schemas differ: ${expected.schema} vs ${produced.schema}")
-    val expectedCount = expected.count()
-    val producedCount = produced.count()
-    assert(expectedCount == producedCount, s"Expected $expectedCount rows, produced $producedCount.")
-    val expectedDistinct = expected.distinct().count()
-    val producedDistinct = produced.distinct().count()
-    assert(
-      expectedDistinct == producedDistinct,
-      s"Expected $expectedDistinct distinct rows, produced $producedDistinct.")
-    val missing = expected.except(produced).count()
-    val extra = produced.except(expected).count()
-    assert(missing == 0 && extra == 0, s"$missing expected rows are missing and $extra produced rows are extra.")
   }
 }
