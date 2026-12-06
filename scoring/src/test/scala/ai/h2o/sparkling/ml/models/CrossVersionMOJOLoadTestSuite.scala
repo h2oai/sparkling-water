@@ -17,56 +17,85 @@
 
 package ai.h2o.sparkling.ml.models
 
+import java.io.File
+
 import ai.h2o.sparkling.ScoringTestUtils.assertDataFramesAreIdentical
 import ai.h2o.sparkling.ml.models.ScoringFixtures._
+import ai.h2o.sparkling.utils.DataFrameSerializationWrappers.{DataFrameArraySerializationWrapper, DataFrameSerializationWrapper}
+import org.apache.spark.ml.param.Params
 import org.apache.spark.sql.DataFrame
 import org.junit.runner.RunWith
 import org.scalatest.junit.JUnitRunner
 
 /**
-  * H2O-3 MOJO fixtures. Besides predictions, the model details serialised into the saved metadata (metrics, scoring
-  * history, feature importances, cross-validation models) must equal those the current build reads from the MOJO
-  * embedded in the fixture.
+  * H2O-3 MOJO fixtures. Besides predictions, every parameter of the saved model (details, metrics and metric objects,
+  * scoring history, algorithm-specific tables) and of its cross-validation models must equal what the current build
+  * reads from the embedded MOJO, and must survive a save and load through the current writer.
   */
 @RunWith(classOf[JUnitRunner])
 class CrossVersionMOJOLoadTestSuite extends CrossVersionLoadTestBase(ScoringFixtures.MOJOModels) {
 
-  ScoringFixtures.MOJOModels.filter(_.format == MOJOModel).foreach { fixture =>
+  private def loadModel(fixture: Fixture, path: String): H2OMOJOModel = mojoModelOf(fixture, load(fixture, path)).get
+
+  // The number of cross-validation models is checked against the catalog: a model read from a MOJO has none.
+  private val numberOfCVModels = "numberOfCrossValidationModels"
+
+  ScoringFixtures.MOJOModels.foreach { fixture =>
     test(s"${fixture.name}: the saved model details equal those read from its MOJO") {
-      val loaded = H2OMOJOModel.load(fixture.modelPath)
-      val fresh = H2OMOJOModel.createFromMojo(loaded.getMojo(), loaded.uid, fixture.settings)
-      assertSameDetails(fresh, loaded)
+      val loaded = loadModel(fixture, fixture.modelPath)
+      assertSameParams(fromEmbeddedMojo(loaded, fixture), loaded, ignored = Set(numberOfCVModels))
+
+      val children = Option(loaded.getCrossValidationModels()).getOrElse(Seq.empty)
+      assert(children.map(_.uid) == fixture.crossValidationMojos.map(new File(_).getName))
+      assert(loaded.getOrDefault(loaded.numberOfCrossValidationModels) == fixture.crossValidationMojos.length)
+      children.foreach(child => assertSameParams(fromEmbeddedMojo(child, fixture), child))
+    }
+
+    test(s"${fixture.name}: the model details round-trip through the current writer") {
+      val loaded = loadModel(fixture, fixture.modelPath)
+      val path = s"scoring/build/cross-version-details/${fixture.name}"
+      save(load(fixture, fixture.modelPath), path)
+      assertSameModel(loaded, loadModel(fixture, path))
     }
   }
 
-  private def assertSameDetails(expected: H2OMOJOModel, loaded: H2OMOJOModel): Unit = {
-    assert(loaded.getClass == expected.getClass)
-    assert(loaded.getModelCategory() == expected.getModelCategory())
-    assert(loaded.getModelDetails() == expected.getModelDetails())
-    assert(loaded.getTrainingParams() == expected.getTrainingParams())
-    assertSameMetrics(expected.getTrainingMetrics(), loaded.getTrainingMetrics())
-    assertSameMetrics(expected.getValidationMetrics(), loaded.getValidationMetrics())
-    assertSameMetrics(expected.getCrossValidationMetrics(), loaded.getCrossValidationMetrics())
-    assertSameFrame(expected.getModelSummary(), loaded.getModelSummary())
-    assertSameFrame(expected.getScoringHistory(), loaded.getScoringHistory())
-    assertSameFrame(expected.getFeatureImportances(), loaded.getFeatureImportances())
-    assertSameFrame(expected.getCrossValidationMetricsSummary(), loaded.getCrossValidationMetricsSummary())
-    assertSameFrame(expected.getCoefficients(), loaded.getCoefficients())
+  private def fromEmbeddedMojo(model: H2OMOJOModel, fixture: Fixture): H2OMOJOModel =
+    H2OMOJOModel.createFromMojo(model.getMojo(), model.uid, fixture.settings)
 
-    val expectedCV = Option(expected.getCrossValidationModels()).getOrElse(Seq.empty)
-    val loadedCV = Option(loaded.getCrossValidationModels()).getOrElse(Seq.empty)
-    assert(loadedCV.length == expectedCV.length)
-    expectedCV.zip(loadedCV).foreach { case (e, l) => assertSameDetails(e, l) }
+  private def assertSameModel(expected: H2OMOJOModel, actual: H2OMOJOModel): Unit = {
+    assertSameParams(expected, actual)
+    val expectedChildren = Option(expected.getCrossValidationModels()).getOrElse(Seq.empty)
+    val actualChildren = Option(actual.getCrossValidationModels()).getOrElse(Seq.empty)
+    assert(actualChildren.map(_.uid) == expectedChildren.map(_.uid))
+    expectedChildren.zip(actualChildren).foreach { case (e, a) => assertSameModel(e, a) }
   }
 
-  // Compared as text: NaN metrics are common and NaN != NaN.
-  private def assertSameMetrics(expected: Map[String, Double], loaded: Map[String, Double]): Unit = {
-    def text(metrics: Map[String, Double]) = Option(metrics).map(_.toSeq.sortBy(_._1).toString)
-    assert(text(loaded) == text(expected))
+  private def assertSameParams(expected: Params, actual: Params, ignored: Set[String] = Set.empty): Unit = {
+    assert(actual.getClass == expected.getClass)
+    expected.params.filterNot(param => ignored.contains(param.name)).foreach { param =>
+      def value(params: Params) =
+        params.get(params.getParam(param.name)).orElse(params.getDefault(params.getParam(param.name)))
+      assertSameValue(s"${expected.getClass.getSimpleName}.${param.name}", value(expected), value(actual))
+    }
   }
 
-  private def assertSameFrame(expected: DataFrame, loaded: DataFrame): Unit = (Option(expected), Option(loaded)) match {
-    case (Some(e), Some(l)) => assertDataFramesAreIdentical(e, l)
-    case (e, l) => assert(e.isEmpty && l.isEmpty, s"Only one of the frames is null: expected $e, loaded $l")
+  private def assertSameValue(name: String, expected: Any, actual: Any): Unit = (expected, actual) match {
+    case (Some(e), Some(a)) => assertSameValue(name, e, a)
+    case (null, null) | (None, None) =>
+    case (e: DataFrameSerializationWrapper, a: DataFrameSerializationWrapper) =>
+      assertSameValue(name, e.getDataFrame(), a.getDataFrame())
+    case (e: DataFrameArraySerializationWrapper, a: DataFrameArraySerializationWrapper) =>
+      assertSameValue(name, e.getDataFrames(), a.getDataFrames())
+    case (e: DataFrame, a: DataFrame) => assertDataFramesAreIdentical(e, a)
+    case (e: Params, a: Params) => assertSameParams(e, a)
+    case (e: Array[_], a: Array[_]) =>
+      assert(e.length == a.length, s"$name: ${e.length} vs ${a.length} elements")
+      e.zip(a).zipWithIndex.foreach { case ((x, y), i) => assertSameValue(s"$name[$i]", x, y) }
+    case (e: Map[_, _], a: Map[_, _]) =>
+      assert(e.keySet == a.keySet, s"$name: keys ${e.keySet} vs ${a.keySet}")
+      e.keys.foreach(key => assertSameValue(s"$name[$key]", e(key), a.asInstanceOf[Map[Any, Any]](key)))
+    case (e: Double, a: Double) => assert(e == a || (e.isNaN && a.isNaN), s"$name: $e vs $a")
+    case (e: Float, a: Float) => assert(e == a || (e.isNaN && a.isNaN), s"$name: $e vs $a")
+    case (e, a) => assert(e == a, s"$name: $e vs $a")
   }
 }

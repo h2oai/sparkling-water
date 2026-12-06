@@ -62,13 +62,19 @@ private[models] object ScoringFixtures {
   /** `H2OMOJOPipelineModel` (Driverless AI MOJO): creating and scoring it needs a Driverless AI licence. */
   case object MOJOPipeline extends Format
 
-  /** @param mojo path of the source MOJO, relative to the repository root; only the generator reads it. */
+  /**
+    * @param mojo path of the source MOJO, relative to the repository root; only the generator reads it.
+    * @param crossValidationMojos MOJOs attached as cross-validation models. A MOJO file carries cross-validation
+    *                             metrics but not the models, which only an H2O training run produces; the generator
+    *                             attaches these so that their persistence is covered. Their file names are their uids.
+    */
   final case class Fixture(
       name: String,
       mojo: String,
       dataset: Dataset,
       format: Format,
-      settings: H2OMOJOSettings = H2OMOJOSettings.default) {
+      settings: H2OMOJOSettings = H2OMOJOSettings.default,
+      crossValidationMojos: Seq[String] = Seq.empty) {
     def modelPath: String = s"$Root/$name/model"
     def expectedPath: String = s"$Root/$name/expected"
     def schemaPath: String = s"$Root/$name/schema.json"
@@ -84,7 +90,15 @@ private[models] object ScoringFixtures {
       Prostate,
       MOJOModel,
       H2OMOJOSettings(withContributions = true, withLeafNodeAssignments = true, withStageResults = true)),
-    Fixture("gbm_cross_validation", s"$Mojos/gbm_cv.mojo", Prostate, MOJOModel),
+    Fixture(
+      "gbm_cross_validation",
+      s"$Mojos/gbm_cv.mojo",
+      Prostate,
+      MOJOModel,
+      crossValidationMojos = Seq(
+        s"$Mojos/binom_model_prostate.mojo",
+        s"$Mojos/regre_model_prostate.mojo",
+        s"$Mojos/deep_learning_prostate.mojo")),
     Fixture("regression", s"$Mojos/regre_model_prostate.mojo", Prostate, MOJOModel),
     Fixture("multinomial", s"$Mojos/multi_model_iris.mojo", Iris, MOJOModel),
     Fixture("deep_learning", s"$Mojos/deep_learning_prostate.mojo", Prostate, MOJOModel),
@@ -101,17 +115,32 @@ private[models] object ScoringFixtures {
 
   /** Creates the stage of a fixture from its source MOJO; `input` only fits the (transformer-only) Spark pipeline. */
   def create(fixture: Fixture, input: DataFrame): Transformer = {
-    val mojo = new File(fixture.mojo)
     fixture.format match {
-      case MOJOModel => H2OMOJOModel.createFromMojo(mojo, mojo.getName, fixture.settings)
+      case MOJOModel => createMOJOModel(fixture)
       case SparkPipelineOfMOJOModel =>
-        val model = H2OMOJOModel.createFromMojo(mojo, mojo.getName, fixture.settings)
-        new Pipeline().setStages(Array[PipelineStage](model)).fit(input)
+        new Pipeline().setStages(Array[PipelineStage](createMOJOModel(fixture))).fit(input)
       case MOJOPipeline =>
+        val mojo = new File(fixture.mojo)
         withResource(new FileInputStream(mojo)) { stream =>
           H2OMOJOPipelineModel.createFromMojo(stream, mojo.getName, fixture.settings)
         }
     }
+  }
+
+  private def createMOJOModel(fixture: Fixture): H2OMOJOModel = {
+    def fromFile(path: String) = H2OMOJOModel.createFromMojo(new File(path), new File(path).getName, fixture.settings)
+    val model = fromFile(fixture.mojo)
+    if (fixture.crossValidationMojos.nonEmpty) {
+      model.setCrossValidationModels(fixture.crossValidationMojos.map(fromFile).toArray)
+    }
+    model
+  }
+
+  /** The H2O-3 MOJO model inside a stage of the fixture's format, if the format has one. */
+  def mojoModelOf(fixture: Fixture, stage: Transformer): Option[H2OMOJOModel] = fixture.format match {
+    case MOJOModel => Some(stage.asInstanceOf[H2OMOJOModel])
+    case SparkPipelineOfMOJOModel => Some(stage.asInstanceOf[PipelineModel].stages.head.asInstanceOf[H2OMOJOModel])
+    case MOJOPipeline => None
   }
 
   /** Loads a stage saved in the format of the fixture. */

@@ -30,23 +30,15 @@ object ScoringTestUtils {
   }
 
   /**
-    * The same rows, as a multiset up to duplicates (counts, distinct counts and both-way except), under schemas that
-    * may differ in nullability only: Parquet, for one, reads every nested field back as nullable.
+    * The same rows with the same multiplicities (both-way `exceptAll`), under schemas that may differ in nullability
+    * only: Parquet, for one, reads every nested field back as nullable.
     */
   def assertSameRows(expected: DataFrame, produced: DataFrame): Unit = {
     assert(
       nullable(expected.schema) == nullable(produced.schema),
       s"Schemas differ beyond nullability: ${expected.schema} vs ${produced.schema}")
-    val expectedCount = expected.count()
-    val producedCount = produced.count()
-    assert(expectedCount == producedCount, s"Expected $expectedCount rows, produced $producedCount.")
-    val expectedDistinct = expected.distinct().count()
-    val producedDistinct = produced.distinct().count()
-    assert(
-      expectedDistinct == producedDistinct,
-      s"Expected $expectedDistinct distinct rows, produced $producedDistinct.")
-    val missing = expected.except(produced).count()
-    val extra = produced.except(expected).count()
+    val missing = expected.exceptAll(produced).count()
+    val extra = produced.exceptAll(expected).count()
     assert(missing == 0 && extra == 0, s"$missing expected rows are missing and $extra produced rows are extra.")
   }
 
