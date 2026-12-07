@@ -1,0 +1,1 @@
+{"class":"ai.h2o.sparkling.ml.features.ColumnPruner","timestamp":1796680673480,"sparkVersion":"3.5.0","uid":"column_pruner","paramMap":{"columns":["RACE_te","DPROS_te","DCAPS_te"]},"defaultParamMap":{"keep":false,"columns":[]}}

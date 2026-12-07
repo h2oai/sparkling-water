@@ -19,11 +19,8 @@ package ai.h2o.sparkling.ml.models
 
 import java.io.File
 
-import ai.h2o.sparkling.ScoringTestUtils.assertDataFramesAreIdentical
+import ai.h2o.sparkling.ScoringTestUtils.{assertSameModel, assertSameParams}
 import ai.h2o.sparkling.ml.models.ScoringFixtures._
-import ai.h2o.sparkling.utils.DataFrameSerializationWrappers.{DataFrameArraySerializationWrapper, DataFrameSerializationWrapper}
-import org.apache.spark.ml.param.Params
-import org.apache.spark.sql.DataFrame
 import org.junit.runner.RunWith
 import org.scalatest.junit.JUnitRunner
 
@@ -61,41 +58,4 @@ class CrossVersionMOJOLoadTestSuite extends CrossVersionLoadTestBase(ScoringFixt
 
   private def fromEmbeddedMojo(model: H2OMOJOModel, fixture: Fixture): H2OMOJOModel =
     H2OMOJOModel.createFromMojo(model.getMojo(), model.uid, fixture.settings)
-
-  private def assertSameModel(expected: H2OMOJOModel, actual: H2OMOJOModel): Unit = {
-    assertSameParams(expected, actual)
-    val expectedChildren = Option(expected.getCrossValidationModels()).getOrElse(Seq.empty)
-    val actualChildren = Option(actual.getCrossValidationModels()).getOrElse(Seq.empty)
-    assert(actualChildren.map(_.uid) == expectedChildren.map(_.uid))
-    expectedChildren.zip(actualChildren).foreach { case (e, a) => assertSameModel(e, a) }
-  }
-
-  private def assertSameParams(expected: Params, actual: Params, ignored: Set[String] = Set.empty): Unit = {
-    assert(actual.getClass == expected.getClass)
-    expected.params.filterNot(param => ignored.contains(param.name)).foreach { param =>
-      def value(params: Params) =
-        params.get(params.getParam(param.name)).orElse(params.getDefault(params.getParam(param.name)))
-      assertSameValue(s"${expected.getClass.getSimpleName}.${param.name}", value(expected), value(actual))
-    }
-  }
-
-  private def assertSameValue(name: String, expected: Any, actual: Any): Unit = (expected, actual) match {
-    case (Some(e), Some(a)) => assertSameValue(name, e, a)
-    case (null, null) | (None, None) =>
-    case (e: DataFrameSerializationWrapper, a: DataFrameSerializationWrapper) =>
-      assertSameValue(name, e.getDataFrame(), a.getDataFrame())
-    case (e: DataFrameArraySerializationWrapper, a: DataFrameArraySerializationWrapper) =>
-      assertSameValue(name, e.getDataFrames(), a.getDataFrames())
-    case (e: DataFrame, a: DataFrame) => assertDataFramesAreIdentical(e, a)
-    case (e: Params, a: Params) => assertSameParams(e, a)
-    case (e: Array[_], a: Array[_]) =>
-      assert(e.length == a.length, s"$name: ${e.length} vs ${a.length} elements")
-      e.zip(a).zipWithIndex.foreach { case ((x, y), i) => assertSameValue(s"$name[$i]", x, y) }
-    case (e: Map[_, _], a: Map[_, _]) =>
-      assert(e.keySet == a.keySet, s"$name: keys ${e.keySet} vs ${a.keySet}")
-      e.keys.foreach(key => assertSameValue(s"$name[$key]", e(key), a.asInstanceOf[Map[Any, Any]](key)))
-    case (e: Double, a: Double) => assert(e == a || (e.isNaN && a.isNaN), s"$name: $e vs $a")
-    case (e: Float, a: Float) => assert(e == a || (e.isNaN && a.isNaN), s"$name: $e vs $a")
-    case (e, a) => assert(e == a, s"$name: $e vs $a")
-  }
 }

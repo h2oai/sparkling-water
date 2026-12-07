@@ -1,0 +1,85 @@
+{
+  "type" : "struct",
+  "fields" : [ {
+    "name" : "ID",
+    "type" : "integer",
+    "nullable" : true,
+    "metadata" : { }
+  }, {
+    "name" : "CAPSULE",
+    "type" : "string",
+    "nullable" : true,
+    "metadata" : { }
+  }, {
+    "name" : "AGE",
+    "type" : "integer",
+    "nullable" : true,
+    "metadata" : { }
+  }, {
+    "name" : "RACE",
+    "type" : "integer",
+    "nullable" : true,
+    "metadata" : { }
+  }, {
+    "name" : "DPROS",
+    "type" : "integer",
+    "nullable" : true,
+    "metadata" : { }
+  }, {
+    "name" : "DCAPS",
+    "type" : "integer",
+    "nullable" : true,
+    "metadata" : { }
+  }, {
+    "name" : "PSA",
+    "type" : "double",
+    "nullable" : true,
+    "metadata" : { }
+  }, {
+    "name" : "VOL",
+    "type" : "double",
+    "nullable" : true,
+    "metadata" : { }
+  }, {
+    "name" : "GLEASON",
+    "type" : "integer",
+    "nullable" : true,
+    "metadata" : { }
+  }, {
+    "name" : "detailed_prediction",
+    "type" : {
+      "type" : "struct",
+      "fields" : [ {
+        "name" : "label",
+        "type" : "string",
+        "nullable" : true,
+        "metadata" : { }
+      }, {
+        "name" : "probabilities",
+        "type" : {
+          "type" : "struct",
+          "fields" : [ {
+            "name" : "0",
+            "type" : "double",
+            "nullable" : false,
+            "metadata" : { }
+          }, {
+            "name" : "1",
+            "type" : "double",
+            "nullable" : false,
+            "metadata" : { }
+          } ]
+        },
+        "nullable" : false,
+        "metadata" : { }
+      } ]
+    },
+    "nullable" : true,
+    "metadata" : { }
+  }, {
+    "name" : "prediction",
+    "type" : "string",
+    "nullable" : true,
+    "metadata" : { }
+  } ]
+}

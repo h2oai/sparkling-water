@@ -231,7 +231,8 @@ Shadow jars: `assembly` (full), `assembly-scoring` (scoring only), `assembly-ext
 
 - Scala tests: ScalaTest `FunSuite` + JUnit runner. Base traits in `core/src/test`: `SparkTestContext`
   (creates `SparkSession`, default conf, backend mode from sys prop), `SharedH2OTestContext` (adds `hc`, cluster size 1),
-  `TestUtils`. `ml` tests reuse them through the `testArchives` configuration of `core`.
+  `TestUtils`. `ml` tests reuse them through the `testArchives` configuration of `core`, and reuse
+  `ScoringTestUtils` (row and param comparison) through the `testArchives` configuration of `scoring`.
 - `scoring` tests use their own `SparkOnlyTestContext` (local `SparkSession`, no H2O) and never depend on `core` or its
   `testArchives`; they load the shared MOJO fixtures in `ml/src/test/resources` through an include list in
   `scoring/build.gradle`. `H2OMOJOPipelineModelTestSuite` and `CrossVersionMOJOPipelineLoadTestSuite` run only with
@@ -240,6 +241,12 @@ Shadow jars: `assembly` (full), `assembly-scoring` (scoring only), `assembly-ext
   the Spark 3.5 / Scala 2.12 / H2O-3 3.46 build, with their inputs, transform output and exact output schema. They are
   frozen; `ScoringFixtures` lists them and `CrossVersionMOJO*LoadTestSuite` load, score and re-save them on every build.
   `./gradlew :sparkling-water-scoring:generateScoringFixtures` rewrites the set and refuses other Scala/Spark versions.
+  `ml/src/test/resources/sw_ml_scala_2.12_3.46/` holds the Spark ML side: `Pipeline`s of estimators with every
+  collection-typed param set, and `PipelineModel`s trained by Sparkling Water (target encoder, GBM with
+  cross-validation models, GLM, KMeans). `MLFixtures` lists them, `CrossVersionPipelineLoadTestSuite` loads them without
+  H2O, and `./gradlew :sparkling-water-ml:generateMLFixtures` rewrites them (it trains, so it starts H2O, and keeps the
+  generating machine out of the models' reproducibility information). `design/persistence-audit.md` lists how every
+  param is encoded and which encodings are at risk.
 - Test naming: `*TestSuite.scala`; integration suites in `src/integTest`; benchmarks in `src/bench`.
 - Python: pytest with fixtures in `conftest.py`; `algo_test_utils.py` has generic param-setter checks.
 - Every algorithm gets: Scala `H2O<Algo>TestSuite`, Python `test_<algo>.py`, and MOJO parameter coverage in

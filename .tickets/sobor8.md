@@ -16,6 +16,8 @@ children:
   - ihofa2
   - jolva8
   - walep8
+  - fudar1
+  - kumaz1
   - muhih5
   - rigub9
   - oluye9
