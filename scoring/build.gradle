@@ -14,6 +14,7 @@ sourceSets {
       // the scoring suites load from the classpath.
       srcDir "$rootDir/ml/src/test/resources"
       include 'binom_model_prostate.mojo'
+      include 'gbm_cv.mojo'
       include 'mojo2data/**'
       include 'mojo2_multiple_outputs/**'
       include 'daiMojos/**'
@@ -65,7 +66,19 @@ test {
   // H2OMOJOPipelineModel needs a Driverless AI licence (DRIVERLESS_AI_LICENSE_FILE or _KEY); CI sets -PtestMojoPipeline=true.
   if (project.property("testMojoPipeline") != "true") {
     exclude 'ai/h2o/sparkling/ml/models/H2OMOJOPipelineModelTestSuite*'
+    exclude 'ai/h2o/sparkling/ml/models/CrossVersionMOJOPipelineLoadTestSuite*'
   }
+}
+
+// Writes the frozen persistence fixtures (ScoringFixtures). Run once per fixture set, with the build the set is named
+// after; the generator refuses any other Scala or Spark version. Needs a Driverless AI licence for the MOJO pipeline.
+task generateScoringFixtures(type: JavaExec, dependsOn: testClasses) {
+  group = "Verification"
+  description = "Regenerates scoring/src/test/resources/sw_scoring_scala_2.12_3.46 (frozen; see ScoringFixtures)"
+  classpath = sourceSets.test.runtimeClasspath
+  mainClass = "ai.h2o.sparkling.ml.models.ScoringFixtureGenerator"
+  workingDir = rootDir
+  maxHeapSize = "4g"
 }
 
 task cleanGeneratedApi(type: Delete) {
