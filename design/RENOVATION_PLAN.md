@@ -88,6 +88,12 @@ Scoring lane first (1.1–1.12), then training-only removals and ports (1.13–1
 - **1.3 ML persistence fixtures + audit.** Pipelines with H2O estimators/models and every collection-typed `Param`
   saved by the current release under `ml/src/test/resources/sw_ml_scala_2.12_3.46/`; `CrossVersionPipelineLoadTestSuite`;
   table of Java-serialised Scala-collection params in `design/persistence-audit.md`. Verify: `./gradlew :sparkling-water-ml:test`.
+- **1.3a DAI pipeline tests run by default.** `testMojoPipeline` defaults to `true`; without a Driverless AI licence
+  (`DRIVERLESS_AI_LICENSE_FILE`/`_KEY`) the `scoring`, `py-scoring` and `py` test tasks fail fast instead of skipping
+  the `H2OMOJOPipelineModel` suites; `-PtestMojoPipeline=false` is the explicit opt-out. Every later
+  `:sparkling-water-scoring:test` Verify therefore covers DAI pipelines.
+- **1.3b DAI pipeline fixtures.** Extend the 1.2 fixtures with pipelines saved with contributions, internal
+  contributions, prediction intervals and multiple outputs, before any serialization-affecting change.
 - **1.4 Delete Spark 2.x.** Property files 2.3/2.4, `core/src/main/scala_spark_2.1|2.2|2.3`, `resources_spark_2.*`,
   `sparkMajorVersion <= "2.4"` branches (`ml`, `examples`, `gradle/utils.gradle`), 2.x in `ci/build.gradle`, docs.
   Verify: `./gradlew build -x check -Pspark=3.5`.
@@ -162,6 +168,8 @@ Scoring lane first (1.1–1.12), then training-only removals and ports (1.13–1
 - **2.4 Spark 3.5 / Scala 2.13: scoring artifacts.** `assembly-scoring` shadow jar and `py-scoring` wheel with `_2.13`
   artifact names; `scoring-package` POM artifact id. Verify: `:sparkling-water-assembly-scoring:shadowJar
   :sparkling-water-py-scoring:distPython -Pspark=3.5 -PscalaVersion=2.13.<dbr>`.
+- **2.4a DAI pipeline scoring in the Databricks runner.** The 0.2 runner scores the DAI pipeline fixtures too; the
+  licence comes from a Databricks secret and its absence fails the run. M1a, M2a, M3a and 5.1 inherit it.
 - **2.5 M1a: scoring on Azure Databricks.** 2.4 jar + wheel on DBR 16.4 LTS (Scala 2.13) through the 0.2 runner with the
   1.2 fixtures. **Milestone M1a.**
 - **2.6 Spark 3.5 / Scala 2.13: `extensions`, `core`.** Verify: `:sparkling-water-core:test` with the 2.3 flags.

@@ -10,6 +10,7 @@ children:
   - vatig8
   - fopim6
   - wefuv8
+  - cigoz7
   - tatuy2
   - niwal6
   - sojit9

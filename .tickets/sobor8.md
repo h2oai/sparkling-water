@@ -8,6 +8,8 @@ children:
   - tonge4
   - dobos9
   - evati1
+  - esodu7
+  - hevat2
   - posku2
   - oyoka9
   - tobif7
