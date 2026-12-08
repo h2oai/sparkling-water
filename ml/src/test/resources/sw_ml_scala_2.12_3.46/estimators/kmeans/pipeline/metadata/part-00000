@@ -1,1 +1,1 @@
-{"class":"org.apache.spark.ml.Pipeline","timestamp":1796680660934,"sparkVersion":"3.5.0","uid":"pipeline_9bf4fdbc43c3","paramMap":{"stageUids":["kmeans"]},"defaultParamMap":{}}
+{"class":"org.apache.spark.ml.Pipeline","timestamp":1796758411328,"sparkVersion":"3.5.0","uid":"pipeline_19f9d4eb1ec2","paramMap":{"stageUids":["kmeans"]},"defaultParamMap":{}}

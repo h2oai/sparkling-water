@@ -17,16 +17,20 @@
 
 package ai.h2o.sparkling.ml
 
-import java.io.File
+import java.io.{ByteArrayInputStream, File}
+import java.net.{InetAddress, NetworkInterface}
 import java.nio.charset.StandardCharsets
+import java.nio.file.Files
+import java.util.zip.ZipInputStream
 
 import ai.h2o.sparkling.{H2OConf, H2OContext}
 import ai.h2o.sparkling.ml.MLFixtures._
-import org.apache.commons.io.FileUtils
+import org.apache.commons.io.{FileUtils, IOUtils}
 import org.apache.spark.sql.SparkSession
 import org.apache.spark.sql.functions.col
 import org.apache.spark.sql.types.StringType
 
+import scala.collection.JavaConverters._
 import scala.util.Properties
 
 /**
@@ -39,7 +43,12 @@ import scala.util.Properties
   */
 object MLFixtureGenerator {
 
+  /** The JVM picks these up on its own; H2O would record them with the JVM arguments of every trained model. */
+  private val InheritedJvmOptions = Seq("JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS")
+
   def main(args: Array[String]): Unit = {
+    val inherited = InheritedJvmOptions.filter(name => sys.env.get(name).exists(_.trim.nonEmpty))
+    require(inherited.isEmpty, s"Unset ${inherited.mkString(", ")}: the trained fixtures would record them.")
     val spark = SparkSession
       .builder()
       .master("local[*]")
@@ -90,5 +99,45 @@ object MLFixtureGenerator {
       output.coalesce(1).write.parquet(fixture.expectedPath)
       FileUtils.writeStringToFile(new File(fixture.schemaPath), output.schema.prettyJson + "\n", StandardCharsets.UTF_8)
     }
+
+    val found = machineDataIn(new File(Root), machineMarkers)
+    require(found.isEmpty, s"Machine data in the fixtures (delete $Root before committing): ${found.mkString("; ")}")
+  }
+
+  /** Values that identify the generating machine or user, by what they are; short values would match by chance. */
+  private def machineMarkers: Map[String, String] = {
+    val addresses = NetworkInterface.getNetworkInterfaces.asScala
+      .flatMap(_.getInetAddresses.asScala)
+      .filterNot(address => address.isLoopbackAddress || address.isLinkLocalAddress)
+      .map(address => s"IP address ${address.getHostAddress}" -> address.getHostAddress)
+    (Map(
+      "home directory" -> Properties.userHome,
+      "user name" -> Properties.userName,
+      "host name" -> InetAddress.getLocalHost.getHostName) ++ addresses).filter { case (_, value) => value.length >= 4 }
+  }
+
+  /**
+    * Where under `root` any marker value occurs, as `"<file>: <marker name>"`; searches plain files and, as H2O MOJOs
+    * are zip archives, the entries of zip files. `.crc` checksum files are skipped.
+    */
+  private[ml] def machineDataIn(root: File, markers: Map[String, String]): Seq[String] = {
+    def entries(bytes: Array[Byte]): Iterator[Array[Byte]] =
+      if (bytes.length > 4 && bytes(0) == 'P' && bytes(1) == 'K') {
+        val zip = new ZipInputStream(new ByteArrayInputStream(bytes))
+        Iterator.continually(zip.getNextEntry).takeWhile(_ != null).map(_ => IOUtils.toByteArray(zip))
+      } else Iterator(bytes)
+
+    FileUtils
+      .listFiles(root, null, true)
+      .asScala
+      .toSeq
+      .filterNot(_.getName.endsWith(".crc"))
+      .sortBy(_.getPath)
+      .flatMap { file =>
+        val contents = entries(Files.readAllBytes(file.toPath)).map(new String(_, StandardCharsets.ISO_8859_1)).toSeq
+        markers.collect {
+          case (name, value) if contents.exists(_.contains(value)) => s"${file.getPath}: $name"
+        }
+      }
   }
 }

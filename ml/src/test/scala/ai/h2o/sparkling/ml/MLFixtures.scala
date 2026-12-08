@@ -80,7 +80,10 @@ private[ml] object MLFixtures {
   // Every stage has a fixed uid: some defaults derive from it (e.g. H2OGLRM.reconstructedCol), and the load suite
   // compares the saved stages with ones the catalog builds afresh.
 
-  /** Every collection-typed param of the estimators, each set to a non-default value. */
+  /**
+    * Every collection-typed `Param` class (each encoding) holds a non-default value in at least one estimator, so a
+    * decoder that loses values fails the load suite.
+    */
   val EstimatorFixtures: Seq[Fixture] = Seq(
     Fixture(
       "gbm",
@@ -92,7 +95,9 @@ private[ml] object MLFixtures {
             .setMonotoneConstraints(Map("AGE" -> 1.0, "PSA" -> -1.0))
             .setInteractionConstraints(Array(Array("AGE", "PSA"), Array("RACE", "DPROS", "GLEASON")))
             .setCalibrateModel(true)
-            .setCalibrationDataFrame(Seq((65.0, 1.4, "1"), (70.0, 8.2, "0")).toDF("AGE", "PSA", Label)))
+            .setCalibrationDataFrame(Seq((65.0, 1.4, "1"), (70.0, 8.2, "0")).toDF("AGE", "PSA", Label))
+            .setBalanceClasses(true)
+            .setClassSamplingFactors(Array(1.0f, 2.5f)))
       }),
     Fixture(
       "xgboost",
@@ -103,7 +108,8 @@ private[ml] object MLFixtures {
             .setLabelCol(Label)
             .setFeaturesCols(Features)
             .setMonotoneConstraints(Map("AGE" -> 1.0))
-            .setInteractionConstraints(Array(Array("AGE", "PSA"), Array("VOL"))))),
+            .setInteractionConstraints(Array(Array("AGE", "PSA"), Array("VOL")))
+            .setGpuId(Array(0, 1)))),
     Fixture(
       "glm",
       Estimators,
@@ -145,7 +151,21 @@ private[ml] object MLFixtures {
           new H2OKMeans("kmeans")
             .setK(2)
             .setUserPoints(Array(Array(60.0, 1.0), Array(70.0, 9.0)))
+            .setClusterSizeConstraints(Array(100, 200))
             .setFeaturesCols(Array("AGE", "PSA")))),
+    Fixture(
+      "gam",
+      Estimators,
+      _ =>
+        pipelineOf(
+          new H2OGAM("gam")
+            .setLabelCol(Label)
+            .setFeaturesCols(Array("AGE", "RACE", "DPROS"))
+            .setGamCols(Array(Array("PSA"), Array("VOL")))
+            .setBs(Array(2, 2))
+            .setNumKnots(Array(5, 6))
+            .setSplinesNonNegative(Array(true, false))
+            .setSeed(42))),
     Fixture(
       "glrm",
       Estimators,

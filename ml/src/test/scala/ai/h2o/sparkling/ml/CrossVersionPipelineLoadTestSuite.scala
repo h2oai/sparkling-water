@@ -24,7 +24,7 @@ import ai.h2o.sparkling.ScoringTestUtils.{assertSameModel, assertSameParams, ass
 import ai.h2o.sparkling.SparkTestContext
 import ai.h2o.sparkling.ml.MLFixtures._
 import ai.h2o.sparkling.ml.models.H2OMOJOModel
-import org.apache.spark.ml.{Pipeline, PipelineModel}
+import org.apache.spark.ml.{Pipeline, PipelineModel, PipelineStage}
 import org.apache.spark.sql.{DataFrame, SparkSession}
 import org.apache.spark.sql.types.DataType
 import org.junit.runner.RunWith
@@ -63,6 +63,13 @@ class CrossVersionPipelineLoadTestSuite extends FunSuite with SparkTestContext {
     assertSameRows(spark.read.parquet(fixture.expectedPath), produced)
   }
 
+  /** H2O keeps `nfolds` cross-validation models when `keepCrossValidationModels` is set, none otherwise. */
+  private def keptCrossValidationModels(estimator: PipelineStage): Int = {
+    def value[T](name: String): Option[T] =
+      if (estimator.hasParam(name)) Some(estimator.getOrDefault(estimator.getParam(name)).asInstanceOf[T]) else None
+    if (value[Boolean]("keepCrossValidationModels").contains(true)) value[Int]("nfolds").getOrElse(0) else 0
+  }
+
   private def roundTripPath(fixture: Fixture): String =
     s"ml/build/cross-version/${fixture.kind.directory}/${fixture.name}"
 
@@ -81,6 +88,19 @@ class CrossVersionPipelineLoadTestSuite extends FunSuite with SparkTestContext {
   TrainedFixtures.foreach { fixture =>
     test(s"trained/${fixture.name}: the saved model loads and reproduces the stored predictions") {
       assertStoredOutput(fixture, PipelineModel.load(fixture.pipelinePath).transform(input))
+    }
+
+    // The round trip below compares the loaded model with itself reloaded: this anchors it to what was trained.
+    test(s"trained/${fixture.name}: the saved model holds the cross-validation models it was trained with") {
+      val estimators = fixture.pipeline(spark).getStages
+      val models = PipelineModel.load(fixture.pipelinePath).stages
+      assert(models.length == estimators.length)
+      estimators.zip(models).foreach {
+        case (estimator, model: H2OMOJOModel) =>
+          val loaded = Option(model.getCrossValidationModels()).map(_.size).getOrElse(0)
+          assert(loaded == keptCrossValidationModels(estimator), s"cross-validation models of ${model.uid}")
+        case _ =>
+      }
     }
 
     test(s"trained/${fixture.name}: the loaded model round-trips through the current writer") {

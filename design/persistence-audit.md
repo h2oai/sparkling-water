@@ -7,7 +7,8 @@ bytes that depend on Scala library classes.
 
 Frozen fixtures that pin today's encodings:
 - `ml/src/test/resources/sw_ml_scala_2.12_3.46/` (`MLFixtures`, `CrossVersionPipelineLoadTestSuite`): estimator
-  pipelines with every collection-typed param set, and pipeline models trained by Sparkling Water.
+  pipelines in which every collection-typed `Param` class holds a non-default value in at least one estimator, and
+  pipeline models trained by Sparkling Water (the load suite also checks their cross-validation model count).
 - `scoring/src/test/resources/sw_scoring_scala_2.12_3.46/` (`ScoringFixtures`, `CrossVersionMOJO*LoadTestSuite`).
 
 ## Needs JSON (step 1.11)
@@ -48,4 +49,6 @@ stored as a JSON array of byte values. `getASer` reads with a plain `ObjectInput
 - DataFrame params come back with every field nullable: `JSONDataFrameSerializer` stores the exact schema, but reads the
   rows through `spark.read.schema(...).json`, which relaxes nullability. Values are unaffected.
 - Every model trained by Sparkling Water stores H2O's reproducibility information (node address, JVM arguments, cluster
-  name) in `modelDetails`; the fixture generator pins neutral values for these.
+  name) in `modelDetails` and in the MOJO; the fixture generator pins neutral values for these, refuses to run with
+  `JAVA_TOOL_OPTIONS`/`_JAVA_OPTIONS`/`JDK_JAVA_OPTIONS` set, and fails if the written fixtures (MOJO zip entries
+  included) contain the home directory, user name, host name or a non-loopback address of the generating machine.
