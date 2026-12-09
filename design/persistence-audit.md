@@ -7,7 +7,8 @@ bytes that depend on Scala library classes.
 
 Frozen fixtures that pin today's encodings:
 - `ml/src/test/resources/sw_ml_scala_2.12_3.46/` (`MLFixtures`, `CrossVersionPipelineLoadTestSuite`): estimator
-  pipelines in which every collection-typed `Param` class holds a non-default value in at least one estimator, and
+  pipelines in which every collection-typed `Param` class holds a non-default value in at least one estimator (the
+  suite scans the classpath for estimators and fails when a param class has no such fixture), and
   pipeline models trained by Sparkling Water (the load suite also checks their cross-validation model count).
 - `scoring/src/test/resources/sw_scoring_scala_2.12_3.46/` (`ScoringFixtures`, `CrossVersionMOJO*LoadTestSuite`).
 
