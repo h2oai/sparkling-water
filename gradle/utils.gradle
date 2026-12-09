@@ -268,7 +268,8 @@ def requireDriverlessAiLicense(Task task) {
         String fileState = file?.trim() ? "DRIVERLESS_AI_LICENSE_FILE does not name a readable file" : "no licence found"
         throw new GradleException("${task.path} runs the Driverless AI MOJO pipeline tests, which need a licence " +
                 "(${fileState}): set DRIVERLESS_AI_LICENSE_FILE to the licence file, set DRIVERLESS_AI_LICENSE_KEY, or put " +
-                "the licence at ~/.driverlessai/license.sig; or skip those tests explicitly with -PtestMojoPipeline=false.")
+                "the licence at ~/.driverlessai/license.sig; or skip those tests explicitly with -PtestMojoPipeline=false " +
+                "(also needed for a --tests filter that selects no pipeline suite).")
     }
 }
 
