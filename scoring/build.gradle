@@ -63,8 +63,10 @@ test {
   workingDir = rootDir
   maxHeapSize = "4g"
   forkEvery = 1
-  // H2OMOJOPipelineModel needs a Driverless AI licence (DRIVERLESS_AI_LICENSE_FILE or _KEY); CI sets -PtestMojoPipeline=true.
-  if (project.property("testMojoPipeline") != "true") {
+  // The H2OMOJOPipelineModel suites need a Driverless AI licence; see mojoPipelineTestsEnabled in gradle/utils.gradle.
+  if (mojoPipelineTestsEnabled()) {
+    requireDriverlessAiLicense(it)
+  } else {
     exclude 'ai/h2o/sparkling/ml/models/H2OMOJOPipelineModelTestSuite*'
     exclude 'ai/h2o/sparkling/ml/models/CrossVersionMOJOPipelineLoadTestSuite*'
   }

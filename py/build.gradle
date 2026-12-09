@@ -346,7 +346,9 @@ task testPython(type: PythonTask, dependsOn: buildTests) {
   command = "${buildDir}/tests/test_runner.py '${tests}'"
 }
 
-if (project.property("testMojoPipeline") == "true") {
+// The pipeline tests need a Driverless AI licence; see mojoPipelineTestsEnabled in gradle/utils.gradle.
+requireDriverlessAiLicense(testPythonMojoPipeline)
+if (mojoPipelineTestsEnabled()) {
   testPython.dependsOn testPythonMojoPipeline
 }
 

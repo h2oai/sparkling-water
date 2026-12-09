@@ -1,6 +1,6 @@
 ---
 id: esodu7
-status: open
+status: closed
 type: task
 effort: easy
 created: 2026-12-08T00:03:02Z
@@ -19,3 +19,7 @@ Update CLAUDE.md "Local builds" and `design/baseline-2026-11.md` notes according
 
 Verify: `./gradlew :sparkling-water-scoring:test` with the licence runs both pipeline suites (test report lists them);
 without it, fails fast with the message; with `-PtestMojoPipeline=false` it passes without them.
+
+## Note 2026-12-09T03:49:49Z
+
+Done: testMojoPipeline=true in gradle.properties; mojoPipelineTestsEnabled + requireDriverlessAiLicense in gradle/utils.gradle used by scoring, py, py-scoring. Licence check mirrors the MOJO2 runtime lookup (LicenseConsts): DRIVERLESS_AI_LICENSE_KEY, DRIVERLESS_AI_LICENSE_FILE if it names a file, else ~/.driverlessai/license.sig (verified: runtime passes with a bogus FILE when the default exists). Verified on JDK 11: no licence -> scoring:test fails in 7s with the message; bad FILE + no default -> fails; invalid flag value -> fails at configuration; -PtestMojoPipeline=false -> passes without pipeline suites; with licence -> 61 tests incl. H2OMOJOPipelineModelTestSuite 19/19 and CrossVersionMOJOPipelineLoadTestSuite 2/2. Python: dry-run shows testPythonMojoPipeline in testPython only when enabled; running Python tests locally blocked by yurra7 (virtualenv on Homebrew Python).

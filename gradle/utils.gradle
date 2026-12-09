@@ -239,6 +239,35 @@ def static saveFile(InputStream is, File to) {
     return to.absolutePath
 }
 
+//
+// Driverless AI MOJO pipeline (H2OMOJOPipelineModel) tests: they run unless -PtestMojoPipeline=false, and they need a
+// Driverless AI licence, so a task that runs them fails fast without one instead of passing without them.
+//
+boolean mojoPipelineTestsEnabled() {
+    String value = project.property("testMojoPipeline").toString()
+    if (!(value in ["true", "false"])) {
+        throw new GradleException("testMojoPipeline must be 'true' or 'false', not '${value}'.")
+    }
+    return value == "true"
+}
+
+// Mirrors the licence lookup of the MOJO2 runtime (ai.h2o.mojos.runtime.lic.LicenseConsts): DRIVERLESS_AI_LICENSE_KEY,
+// then the file DRIVERLESS_AI_LICENSE_FILE names, then ~/.driverlessai/license.sig. Never reads the licence.
+def requireDriverlessAiLicense(Task task) {
+    task.doFirst {
+        String key = System.getenv("DRIVERLESS_AI_LICENSE_KEY")
+        String file = System.getenv("DRIVERLESS_AI_LICENSE_FILE")
+        File defaultFile = new File(System.getProperty("user.home"), ".driverlessai/license.sig")
+        if (key?.trim() || (file?.trim() && new File(file).isFile()) || defaultFile.isFile()) {
+            return
+        }
+        String fileState = file?.trim() ? "DRIVERLESS_AI_LICENSE_FILE does not name a readable file" : "no licence found"
+        throw new GradleException("${task.path} runs the Driverless AI MOJO pipeline tests, which need a licence " +
+                "(${fileState}): set DRIVERLESS_AI_LICENSE_FILE to the licence file, set DRIVERLESS_AI_LICENSE_KEY, or put " +
+                "the licence at ~/.driverlessai/license.sig; or skip those tests explicitly with -PtestMojoPipeline=false.")
+    }
+}
+
 
 // Export methods by turning them into closures
 ext {
@@ -257,4 +286,6 @@ ext {
     getS3Path = this.&getS3Path
     getPythonPathWorkaround = this.&getPythonPathWorkaround
     convertSupportedPythonVersionsToPyPiDefinitions = this.&convertSupportedPythonVersionsToPyPiDefinitions
+    mojoPipelineTestsEnabled = this.&mojoPipelineTestsEnabled
+    requireDriverlessAiLicense = this.&requireDriverlessAiLicense
 }
