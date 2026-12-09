@@ -61,6 +61,11 @@ dependencies {
 test {
   // Relative paths in the suites (examples/smalldata, ml/src/test/resources) resolve against the root project.
   workingDir = rootDir
+  // The suites read the frozen fixtures (ScoringFixtures) by path, and the resource includes above filter them out of
+  // the classpath; declare them, or a changed fixture leaves this task up to date.
+  inputs.dir("src/test/resources/sw_scoring_scala_2.12_3.46")
+    .withPathSensitivity(PathSensitivity.RELATIVE)
+    .withPropertyName("scoringFixtures")
   maxHeapSize = "4g"
   forkEvery = 1
   // The H2OMOJOPipelineModel suites need a Driverless AI licence; see mojoPipelineTestsEnabled in gradle/utils.gradle.

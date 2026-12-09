@@ -242,7 +242,10 @@ Shadow jars: `assembly` (full), `assembly-scoring` (scoring only), `assembly-ext
 - Persistence fixtures: `scoring/src/test/resources/sw_scoring_scala_2.12_3.46/` holds models and pipelines saved by
   the Spark 3.5 / Scala 2.12 / H2O-3 3.46 build, with their inputs, transform output and exact output schema. They are
   frozen; `ScoringFixtures` lists them and `CrossVersionMOJO*LoadTestSuite` load, score and re-save them on every build.
-  `./gradlew :sparkling-water-scoring:generateScoringFixtures` rewrites the set and refuses other Scala/Spark versions.
+  Driverless AI pipelines are saved with default settings, with contributions, with internal contributions, with
+  prediction intervals, and with multiple outputs; each has a unique uid (the backend cache is keyed by uid, see 1.11d).
+  `./gradlew :sparkling-water-scoring:generateScoringFixtures` rewrites the set and refuses other Scala/Spark versions;
+  commit only the fixtures that were added or meant to change. The `scoring` test task declares the set as an input.
   `ml/src/test/resources/sw_ml_scala_2.12_3.46/` holds the Spark ML side: `Pipeline`s of estimators that set every
   collection-typed `Param` class, and `PipelineModel`s trained by Sparkling Water (target encoder, GBM with
   cross-validation models, GLM, KMeans). `MLFixtures` lists them, `CrossVersionPipelineLoadTestSuite` loads them without
