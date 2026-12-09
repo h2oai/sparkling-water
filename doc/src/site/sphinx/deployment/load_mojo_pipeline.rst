@@ -58,7 +58,7 @@ directly and add the dependencies manually.
 
         .. code:: bash
 
-            SUBST_PYTHON_PATH_WORKAROUND./bin/pyspark --jars license.sig --py-files py/h2o_pysparkling_scoring_SUBST_SPARK_MAJOR_VERSION-SUBST_SW_VERSION.zip
+            ./bin/pyspark --jars license.sig --py-files py/h2o_pysparkling_scoring_SUBST_SPARK_MAJOR_VERSION-SUBST_SW_VERSION.zip
 
         .. code:: bash
 
@@ -196,7 +196,7 @@ To do that add the MOJO2 jar to the jars list **before** the Sparkling Water sco
 
         .. code:: bash
 
-            SUBST_PYTHON_PATH_WORKAROUND./bin/pyspark --jars license.sig,mojo2-runtime-impl-2.7.5.jar --py-files py/h2o_pysparkling_scoring_SUBST_SPARK_MAJOR_VERSION-SUBST_SW_VERSION.zip
+            ./bin/pyspark --jars license.sig,mojo2-runtime-impl-2.7.5.jar --py-files py/h2o_pysparkling_scoring_SUBST_SPARK_MAJOR_VERSION-SUBST_SW_VERSION.zip
 
         .. code:: bash
 

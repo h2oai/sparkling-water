@@ -59,15 +59,6 @@ def getH2OBuild(h2oBuild) {
     }
 }
 
-def getPythonPathWorkaround() {
-    if(sparkMajorVersion < "2.4") {
-        return "export PYTHONPATH=\"py/h2o_pysparkling_scoring_${sparkMajorVersion}-${version}.zip:\\\$PYTHONPATH\"" +
-                " # This line is needed only if the Spark distribution contains the bug SPARK-21945.\n"
-    } else {
-        return ""
-    }
-}
-
 def getBuildInfo(h2oMajorName, h2oBuild) {
     if (project.hasProperty("buildAgainstH2OBranch")) {
         // We are building against H2O published to Maven local
@@ -97,16 +88,6 @@ def getSparkSpecificSourceDir(sparkMajorVersion) {
         return ["src/main/scala_spark_$sparkMajorVersion"]
     } else if (file("src/main/scala_spark_others").exists()) {
         return ["src/main/scala_spark_others"]
-    } else {
-        return []
-    }
-}
-
-def getSparkSpecificResourceDir(sparkMajorVersion) {
-    if (file("src/main/resources_spark_$sparkMajorVersion").exists()) {
-        return ["src/main/resources_spark_$sparkMajorVersion"]
-    } else if (file("src/main/resources_spark_others").exists()) {
-        return ["src/main/resources_spark_others"]
     } else {
         return []
     }
@@ -287,9 +268,7 @@ ext {
     getSupportedHadoopDistributions = this.&getSupportedHadoopDistributions
     downloadH2ODriverJar = this.&downloadH2ODriverJar
     getSparkSpecificSourceDir = this.&getSparkSpecificSourceDir
-    getSparkSpecificResourceDir = this.&getSparkSpecificResourceDir
     getS3Path = this.&getS3Path
-    getPythonPathWorkaround = this.&getPythonPathWorkaround
     convertSupportedPythonVersionsToPyPiDefinitions = this.&convertSupportedPythonVersionsToPyPiDefinitions
     mojoPipelineTestsEnabled = this.&mojoPipelineTestsEnabled
     requireDriverlessAiLicense = this.&requireDriverlessAiLicense
