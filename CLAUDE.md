@@ -25,8 +25,9 @@ per-Spark overrides in `gradle-spark<X.Y>.properties`.
 ```
 Requirements: JDK 8–17 for H2O-3 open source, Scala 2.12 today (2.13 is a renovation target), Python 3.9+.
 Local builds: pass `-PpythonBinary=python3.11` when `python` is not on PATH; the R tasks need R (use `--continue`);
-local-cluster tests need `SPARK_HOME` set to a Spark 3.5.x hadoop3 (Scala 2.12) build; `H2OMOJOPipelineModelTestSuite`
-needs `DRIVERLESS_AI_LICENSE_FILE`; XGBoost tests fail on Apple Silicon. Spark tests on JDK 17 need `--add-opens`
+local-cluster tests need `SPARK_HOME` set to a Spark 3.5.x hadoop3 (Scala 2.12) build; the `scoring`, `py` and
+`py-scoring` test tasks run the Driverless AI MOJO pipeline tests and fail without a licence
+(`DRIVERLESS_AI_LICENSE_FILE`, `_KEY` or `~/.driverlessai/license.sig`; skip them with `-PtestMojoPipeline=false`); XGBoost tests fail on Apple Silicon. Spark tests on JDK 17 need `--add-opens`
 flags (step 2.1a). Reference results: `design/baseline-2026-11.md`.
 
 ## Conventions

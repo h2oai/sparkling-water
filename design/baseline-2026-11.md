@@ -66,5 +66,7 @@ Spark 3.5 on Java 17 needs `--add-opens` JVM flags; `spark-submit` adds them, bu
 - The project `version` property is `3.46.0.2-1-SNAPSHOT` while H2O-3 is 3.46.0.6, so local artifacts carry a
   misleading version (`sparkling-water-assembly_2.12-3.46.0.2-1-3.5-all.jar`). Step 5.10 (release) sets it.
 - `H2OMOJOPipelineModelTestSuite` needs a Driverless AI license; step 1.1 must not make the scoring gate depend on it.
+  (Superseded by step 1.3a: the pipeline suites run by default and a missing licence fails the test task;
+  `-PtestMojoPipeline=false` skips them explicitly.)
 - XGBoost-dependent tests cannot pass on Apple Silicon; they need Linux x86_64 (CI) to verify.
 - PySparkling, R and integration tests are outside this baseline.

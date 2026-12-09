@@ -167,7 +167,7 @@ generated `spark.version`/`h2o.version`/`sw.version` (git-ignored).
   `RowConverter`/`H2OMOJOFlattenedInput`. Subclass hierarchy: `H2OAlgorithmMOJOModel` → `H2OSupervisedMOJOModel` →
   `H2OTreeBasedSupervisedMOJOModel`; `H2OUnsupervisedMOJOModel` → `H2OTreeBasedUnsupervisedMOJOModel`;
   `H2OFeatureMOJOModel` bases for AutoEncoder/GLRM/Word2Vec/DimReduction/TargetEncoder. Concrete per-algo classes are generated.
-- `H2OMOJOPipelineModel`: Driverless AI MOJO2 pipelines (tests gated by `testMojoPipeline` property + license).
+- `H2OMOJOPipelineModel`: Driverless AI MOJO2 pipelines (tests need a Driverless AI licence; `-PtestMojoPipeline=false` skips them).
 - `H2OMOJOLoader`/`H2OMOJOReader`/`H2OMOJOWriter`/`H2OMOJOReadable`/`H2OMOJOWritable`: Spark ML persistence;
   `org.apache.spark.ml.util.expose.DefaultParams{Reader,Writer}` re-expose Spark-private helpers.
 - `H2OMOJOSettings`, `H2OMOJOProps`, `HasMojo`, `SpecificMOJOParameters`, `PredictionWithContributions`/`StageProbabilities`.
@@ -235,8 +235,10 @@ Shadow jars: `assembly` (full), `assembly-scoring` (scoring only), `assembly-ext
   `ScoringTestUtils` (row and param comparison) through the `testArchives` configuration of `scoring`.
 - `scoring` tests use their own `SparkOnlyTestContext` (local `SparkSession`, no H2O) and never depend on `core` or its
   `testArchives`; they load the shared MOJO fixtures in `ml/src/test/resources` through an include list in
-  `scoring/build.gradle`. `H2OMOJOPipelineModelTestSuite` and `CrossVersionMOJOPipelineLoadTestSuite` run only with
-  `-PtestMojoPipeline=true` and a Driverless AI licence.
+  `scoring/build.gradle`. `H2OMOJOPipelineModelTestSuite` and `CrossVersionMOJOPipelineLoadTestSuite` (and the PySparkling
+  `test_mojo_pipeline.py`) run by default and need a Driverless AI licence: without `DRIVERLESS_AI_LICENSE_FILE`, `_KEY` or
+  `~/.driverlessai/license.sig` (the MOJO2 runtime's lookup) the test task fails before running, also when `--tests` selects no pipeline suite; `-PtestMojoPipeline=false` skips them. `mojoPipelineTestsEnabled` and
+  `requireDriverlessAiLicense` in `gradle/utils.gradle` decide this for `scoring`, `py` and `py-scoring`.
 - Persistence fixtures: `scoring/src/test/resources/sw_scoring_scala_2.12_3.46/` holds models and pipelines saved by
   the Spark 3.5 / Scala 2.12 / H2O-3 3.46 build, with their inputs, transform output and exact output schema. They are
   frozen; `ScoringFixtures` lists them and `CrossVersionMOJO*LoadTestSuite` load, score and re-save them on every build.
