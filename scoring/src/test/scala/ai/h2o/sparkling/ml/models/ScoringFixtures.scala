@@ -50,6 +50,17 @@ private[models] object ScoringFixtures {
   case object ProstateStrings
     extends Dataset("prostate_strings", "examples/smalldata/prostate/prostate.csv", inferSchema = false)
 
+  /** The `example.csv` shipped with a Driverless AI pipeline in `ml/src/test/resources/<dir>/`, as strings. */
+  sealed abstract class DriverlessAiExample(name: String, dir: String)
+    extends Dataset(name, s"ml/src/test/resources/$dir/example.csv", inferSchema = false)
+  case object ShapleyExample extends DriverlessAiExample("dai_shapley_example", "daiMojoShapley")
+  case object ShapleyInternalExample
+    extends DriverlessAiExample("dai_shapley_internal_example", "daiMojoShapleyInternal")
+  case object PredictionIntervalExample
+    extends DriverlessAiExample("dai_prediction_interval_example", "daiPredictionInterval")
+  case object MultipleOutputsExample
+    extends DriverlessAiExample("dai_multiple_outputs_example", "mojo2_multiple_outputs")
+
   /** How a fixture stage is saved and how it must be loaded. */
   sealed trait Format
 
@@ -106,8 +117,32 @@ private[models] object ScoringFixtures {
     Fixture("pca", s"$Mojos/pca_prostate.mojo", Prostate, MOJOModel),
     Fixture("spark_pipeline_gbm_binomial", s"$Mojos/binom_model_prostate.mojo", Prostate, SparkPipelineOfMOJOModel))
 
-  val MOJOPipelines: Seq[Fixture] =
-    Seq(Fixture("dai_pipeline", s"$Mojos/mojo2data/pipeline.mojo", ProstateStrings, MOJOPipeline))
+  /** Each settings flag that adds output columns (`outputSubCols*`/`outputSubTypes*`) is held by one fixture. */
+  val MOJOPipelines: Seq[Fixture] = Seq(
+    Fixture("dai_pipeline", s"$Mojos/mojo2data/pipeline.mojo", ProstateStrings, MOJOPipeline),
+    Fixture(
+      "dai_pipeline_contributions",
+      s"$Mojos/daiMojoShapley/pipeline.mojo",
+      ShapleyExample,
+      MOJOPipeline,
+      H2OMOJOSettings(withContributions = true)),
+    Fixture(
+      "dai_pipeline_internal_contributions",
+      s"$Mojos/daiMojoShapleyInternal/pipeline.mojo",
+      ShapleyInternalExample,
+      MOJOPipeline,
+      H2OMOJOSettings(withInternalContributions = true)),
+    Fixture(
+      "dai_pipeline_prediction_interval",
+      s"$Mojos/daiPredictionInterval/pipeline.mojo",
+      PredictionIntervalExample,
+      MOJOPipeline,
+      H2OMOJOSettings(withPredictionInterval = true)),
+    Fixture(
+      "dai_pipeline_multiple_outputs",
+      s"$Mojos/mojo2_multiple_outputs/pipeline.mojo",
+      MultipleOutputsExample,
+      MOJOPipeline))
 
   val All: Seq[Fixture] = MOJOModels ++ MOJOPipelines
 
@@ -120,9 +155,10 @@ private[models] object ScoringFixtures {
       case SparkPipelineOfMOJOModel =>
         new Pipeline().setStages(Array[PipelineStage](createMOJOModel(fixture))).fit(input)
       case MOJOPipeline =>
-        val mojo = new File(fixture.mojo)
-        withResource(new FileInputStream(mojo)) { stream =>
-          H2OMOJOPipelineModel.createFromMojo(stream, mojo.getName, fixture.settings)
+        // The uid keys the scoring backend cache (H2OMOJOPipelineCache), so it must differ between pipelines that
+        // live in one JVM: the MOJO file names do not (most are `pipeline.mojo`).
+        withResource(new FileInputStream(new File(fixture.mojo))) { stream =>
+          H2OMOJOPipelineModel.createFromMojo(stream, fixture.name, fixture.settings)
         }
     }
   }

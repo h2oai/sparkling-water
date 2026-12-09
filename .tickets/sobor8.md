@@ -21,6 +21,7 @@ children:
   - fudar1
   - kumaz1
   - yurra7
+  - sikis4
   - muhih5
   - rigub9
   - oluye9
