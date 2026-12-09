@@ -253,12 +253,16 @@ boolean mojoPipelineTestsEnabled() {
 
 // Mirrors the licence lookup of the MOJO2 runtime (ai.h2o.mojos.runtime.lic.LicenseConsts): DRIVERLESS_AI_LICENSE_KEY,
 // then the file DRIVERLESS_AI_LICENSE_FILE names, then ~/.driverlessai/license.sig. Never reads the licence.
+// A relative DRIVERLESS_AI_LICENSE_FILE is resolved where the tests run: a Test task's workingDir, or a PythonTask's
+// workDir (default: its project directory), not the directory Gradle was started from.
 def requireDriverlessAiLicense(Task task) {
     task.doFirst {
         String key = System.getenv("DRIVERLESS_AI_LICENSE_KEY")
         String file = System.getenv("DRIVERLESS_AI_LICENSE_FILE")
         File defaultFile = new File(System.getProperty("user.home"), ".driverlessai/license.sig")
-        if (key?.trim() || (file?.trim() && new File(file).isFile()) || defaultFile.isFile()) {
+        File runDir = task instanceof Test ? task.workingDir : task.project.file(task.workDir ?: ".")
+        File licenceFile = file?.trim() ? new File(file).with { it.absolute ? it : new File(runDir, file) } : null
+        if (key?.trim() || licenceFile?.isFile() || defaultFile.isFile()) {
             return
         }
         String fileState = file?.trim() ? "DRIVERLESS_AI_LICENSE_FILE does not name a readable file" : "no licence found"
