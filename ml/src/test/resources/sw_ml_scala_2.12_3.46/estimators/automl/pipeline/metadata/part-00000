@@ -1,0 +1,1 @@
+{"class":"org.apache.spark.ml.Pipeline","timestamp":1796758416404,"sparkVersion":"3.5.0","uid":"pipeline_27b5cad4a7bc","paramMap":{"stageUids":["automl"]},"defaultParamMap":{}}

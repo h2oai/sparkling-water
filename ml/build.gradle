@@ -41,6 +41,8 @@ dependencies {
   testImplementation("org.scalatest:scalatest_${scalaBaseVersion}:${scalaTestVersion}")
   testImplementation("junit:junit:4.11")
   testImplementation(project(path: ':sparkling-water-core', configuration: 'testArchives'))
+  // ScoringTestUtils: the parameter comparison shared with the scoring cross-version suites.
+  testImplementation(project(path: ':sparkling-water-scoring', configuration: 'testArchives'))
 
   if (sparkMajorVersion <= "2.4") {
     // ai.h2o:h2o-persist-gcs has com.google.guava:guava:20.0 as a dependency, which is incompatible with
@@ -49,6 +51,19 @@ dependencies {
     testImplementation('org.apache.hadoop:hadoop-common') { version { strictly '2.7.2' } }
     testImplementation('commons-io:commons-io') { version { strictly '2.4' } }
   }
+}
+
+// Writes the frozen persistence fixtures (MLFixtures). Run once per fixture set, with the build the set is named after;
+// the generator refuses any other Scala or Spark version. Trains models, so it starts H2O.
+task generateMLFixtures(type: JavaExec, dependsOn: testClasses) {
+  group = "Verification"
+  description = "Regenerates ml/src/test/resources/sw_ml_scala_2.12_3.46 (frozen; see MLFixtures)"
+  classpath = sourceSets.test.runtimeClasspath
+  mainClass = "ai.h2o.sparkling.ml.MLFixtureGenerator"
+  workingDir = rootDir
+  maxHeapSize = "4g"
+  // The JVM arguments end up in every trained model's details: no absolute paths, a fixed timezone.
+  jvmArgs "-Duser.timezone=UTC"
 }
 
 task cleanGeneratedApi(type: Delete) {
