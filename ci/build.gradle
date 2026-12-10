@@ -58,13 +58,7 @@ task createDockerfile(type: Dockerfile, dependsOn: copyFiles) {
     String jenkinsHome = "/home/jenkins"
     String sparkFolder = "spark-${version}-bin"
     String sparkPath = "${jenkinsHome}/${sparkFolder}"
-    if (version > '3.4') {
-      tgzFileName = "spark-${version}-bin-hadoop3.tgz"
-    } else if (version > '3.3') {
-      tgzFileName = "spark-${version}-bin-hadoop2.tgz"
-    } else {
-      tgzFileName = "spark-${version}-bin-hadoop2.7.tgz"
-    }
+    tgzFileName = "spark-${version}-bin-hadoop3.tgz"
     runCommand """\\
                     cd ${jenkinsHome} && \\
                     wget http://archive.apache.org/dist/spark/spark-${version}/${tgzFileName} && \\
@@ -73,9 +67,6 @@ task createDockerfile(type: Dockerfile, dependsOn: copyFiles) {
                     rm -rf ${tgzFileName}
                     """
 
-    if (version.startsWith("3.0") || version.startsWith("3.1")) {
-      runCommand "sed -i 's/\\(apt-key[^)]*\\)/apt-key adv --keyserver keyserver.ubuntu.com --recv-key '95C0FAF38DB3CCAD0C080A7BDC78B2DDEABC47B7'/g' ${sparkPath}/kubernetes/dockerfiles/spark/bindings/R/Dockerfile"
-    }
     if (version > "3.4") { //downgrade back to openjdk as we do not support JDK 17 (yet)
       runCommand "sed -i 's/eclipse-temurin/openjdk/g' ${sparkPath}/kubernetes/dockerfiles/spark/Dockerfile"
     }

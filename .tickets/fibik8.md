@@ -18,3 +18,7 @@ Done = the Verify condition holds; then tk note + tk close.
 ## Note 2026-11-28T22:14:59Z
 
 ADR-005 decision 5: done includes a Databricks training run on the renovated artifact with JAVA_OPTIONS='' and dropping the default --add-exports from ci/databricksTests/run_databricks.sh (keep it opt-in for the 3.46.0.6 release).
+
+## Note 2026-12-10T07:52:52Z
+
+Also remove JAVA_EXPORTS (--add-exports sun.net.www.protocol.http/https) from doc/src/site/sphinx/deployment/sw_google_cloud_dataproc.rst once the handlers are gone (added in 1.5, PR 5787).

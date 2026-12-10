@@ -17,6 +17,7 @@
 
 package ai.h2o.sparkling.sql
 
+import org.apache.spark.sql.expose.SparkUserDefinedFunction
 import org.apache.spark.sql.expressions.UserDefinedFunction
 import org.apache.spark.sql.types.DataType
 
@@ -26,6 +27,6 @@ import org.apache.spark.sql.types.DataType
   */
 object functions {
   def udf(f: AnyRef, dataType: DataType): UserDefinedFunction = {
-    org.apache.spark.sql.functions.udf(f, dataType)
+    SparkUserDefinedFunction(f, dataType, inputEncoders = Nil, outputEncoder = None)
   }
 }
