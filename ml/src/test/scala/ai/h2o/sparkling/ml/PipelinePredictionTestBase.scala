@@ -18,7 +18,6 @@
 package ai.h2o.sparkling.ml
 
 import ai.h2o.sparkling.SharedH2OTestContext
-import ai.h2o.sparkling.backend.BuildInfo
 import ai.h2o.sparkling.ml.algos.H2OGBM
 import ai.h2o.sparkling.ml.features.ColumnPruner
 import org.apache.spark.ml.feature.{HashingTF, IDF, RegexTokenizer, StopWordsRemover}
@@ -97,15 +96,11 @@ abstract class PipelinePredictionTestBase extends FunSuite with SharedH2OTestCon
   }
 
   private def createHashingTF(): HashingTF = {
-    if (BuildInfo.buildSparkMajorVersion.split("\\.")(0).toInt < 3) {
-      new HashingTF()
-    } else {
-      // Spark 3.0 + uses by default different hashing function and does not allow to publicly
-      // change the function. For test purposes, we specify the old hashing function which is represented by
-      // numeric value of 1
-      val constructor = classOf[HashingTF].getDeclaredConstructor(classOf[String], classOf[Int])
-      constructor.setAccessible(true)
-      constructor.newInstance(Identifiable.randomUID("hashingTF").asInstanceOf[AnyRef], 1.asInstanceOf[AnyRef])
-    }
+    // Spark 3.0+ uses by default a different hashing function and does not allow to publicly
+    // change the function. For test purposes, we specify the old hashing function which is represented by
+    // numeric value of 1
+    val constructor = classOf[HashingTF].getDeclaredConstructor(classOf[String], classOf[Int])
+    constructor.setAccessible(true)
+    constructor.newInstance(Identifiable.randomUID("hashingTF").asInstanceOf[AnyRef], 1.asInstanceOf[AnyRef])
   }
 }

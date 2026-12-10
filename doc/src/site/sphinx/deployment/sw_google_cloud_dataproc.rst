@@ -4,10 +4,10 @@ Running Sparkling Water on Google Cloud Dataproc
 This section describes how to run Sparkling Water on `Google Cloud Dataproc <https://cloud.google.com/dataproc/docs/concepts/overview>`__. 
 It is meant to get you up and running with Sparkling Water on Google Cloud Dataproc as fast as possible so you can try it out.
 For further usage and productionizing some adjustments like `initialization actions <https://cloud.google.com/dataproc/docs/concepts/configuring-clusters/init-actions>`__ will be required.
-In this tutorial we will use Dataproc image version 2.0-debian10 which has Spark 3.1 and Scala 2.12.
+In this tutorial we will use Dataproc image version 2.2-debian12 which has Spark 3.5 and Scala 2.12.
 
 1. Install the `Google Cloud SDK <https://cloud.google.com/sdk/docs/install>`__. Login to your account.
-2. Download `Sparkling water <http://h2o-release.s3.amazonaws.com/sparkling-water/spark-3.1/latest.html>`__.
+2. Download `Sparkling water <http://h2o-release.s3.amazonaws.com/sparkling-water/spark-SUBST_SPARK_MAJOR_VERSION/latest.html>`__.
 3. Create a Google Cloud Dataproc cluster.
 
 .. code:: bash
@@ -17,7 +17,7 @@ In this tutorial we will use Dataproc image version 2.0-debian10 which has Spark
 
     gcloud dataproc clusters create $DATAPROC_CLUSTER_NAME \
     --region $GCP_REGION \
-    --image-version 2.0-debian10 \
+    --image-version 2.2-debian12 \
     --num-workers 3 \
     --properties='^#^dataproc:pip.packages=tabulate==0.8.3,requests==2.21.0'
 
@@ -96,7 +96,7 @@ In this tutorial we will use Dataproc image version 2.0-debian10 which has Spark
 
         .. code:: bash
 
-            PYSPARKLING_ZIP='h2o_pysparkling_3.1-SUBST_SW_VERSION.zip'
+            PYSPARKLING_ZIP='h2o_pysparkling_SUBST_SPARK_MAJOR_VERSION-SUBST_SW_VERSION.zip'
 
         Copy the example job source into a file named sparkling_water_gcp_example_job.py
 

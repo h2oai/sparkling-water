@@ -17,11 +17,15 @@
 
 package ai.h2o.sparkling.sql.catalyst.encoders
 
+import org.apache.spark.sql.catalyst.encoders.ExpressionEncoder
+import org.apache.spark.sql.catalyst.encoders.RowEncoder.encoderFor
 import org.apache.spark.sql.types.StructType
 
 /**
-  * for explanation see utils/src/main/scala_spark_3.5/ai/h2o/sparkling/sql/catalyst/encoders/RowEncoder.scala
+  * Spark 3.5 removed apply method for RowEncoder, forcing the user to use encoderFor method
+  * But some older versions do not have it, hence we use different code for older/newer Spark versions.
   */
 object RowEncoder {
-  def apply(schema: StructType) = org.apache.spark.sql.catalyst.encoders.RowEncoder(schema)
+  def apply(schema: StructType) = ExpressionEncoder(encoderFor(schema))
+
 }
