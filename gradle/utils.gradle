@@ -93,6 +93,16 @@ def getSparkSpecificSourceDir(sparkMajorVersion) {
     }
 }
 
+def getSparkSpecificResourceDir(sparkMajorVersion) {
+    if (file("src/main/resources_spark_$sparkMajorVersion").exists()) {
+        return ["src/main/resources_spark_$sparkMajorVersion"]
+    } else if (file("src/main/resources_spark_others").exists()) {
+        return ["src/main/resources_spark_others"]
+    } else {
+        return []
+    }
+}
+
 def convertSupportedPythonVersionsToPyPiDefinitions(pythonVersions) {
     def versions = pythonVersions.split(" ")
     def versionDefinitions = versions.collect {
@@ -268,6 +278,7 @@ ext {
     getSupportedHadoopDistributions = this.&getSupportedHadoopDistributions
     downloadH2ODriverJar = this.&downloadH2ODriverJar
     getSparkSpecificSourceDir = this.&getSparkSpecificSourceDir
+    getSparkSpecificResourceDir = this.&getSparkSpecificResourceDir
     getS3Path = this.&getS3Path
     convertSupportedPythonVersionsToPyPiDefinitions = this.&convertSupportedPythonVersionsToPyPiDefinitions
     mojoPipelineTestsEnabled = this.&mojoPipelineTestsEnabled

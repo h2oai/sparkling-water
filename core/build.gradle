@@ -9,8 +9,11 @@ project.ext.cssResources = project.file("flow-css")
 
 sourceSets {
   main {
+    scala {
+      srcDirs += getSparkSpecificSourceDir(sparkMajorVersion)
+    }
     resources {
-      srcDirs += "${projectDir}/flow-css"
+      srcDirs += getSparkSpecificResourceDir(sparkMajorVersion) + ["${projectDir}/flow-css"]
       srcDirs += "$rootDir/assembly-extensions/build/embedded"
     }
   }
