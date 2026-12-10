@@ -460,7 +460,8 @@ object H2OContext extends Logging {
 
   private def logStartingInfo(conf: H2OConf): Unit = {
     logInfo("Sparkling Water version: " + BuildInfo.SWVersion)
-    logInfo("Spark version: " + SparkSessionUtils.active.version)
+    val sparkVersion = SparkSessionUtils.active.version
+    logInfo("Spark version: " + sparkVersion + SparkVersionSupport.suffix(SparkVersionSupport.status(sparkVersion)))
     logInfo("Integrated H2O version: " + BuildInfo.H2OVersion)
     logInfo("The following Spark configuration is used: \n    " + conf.getAll.mkString("\n    "))
   }
@@ -479,5 +480,6 @@ object H2OContext extends Logging {
           s" but your Spark is of version ${sc.version}. Please make sure to use correct Sparkling Water for your" +
           s" Spark and re-run the application.")
     }
+    SparkVersionSupport.warning(sc.version, SparkVersionSupport.status(sc.version)).foreach(logWarning(_))
   }
 }
