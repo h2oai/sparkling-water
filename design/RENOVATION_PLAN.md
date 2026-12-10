@@ -258,6 +258,8 @@ blocking), then training lane (3.8–3.16, does not block scoring).
 - **5.6 Kubernetes images** for 4.x with `integTest` on K8s.
 - **5.7 EMR templates** for the first EMR release that ships a supported Spark minor (EMR 8.x ships 4.0, which is not
   shipped).
+- **5.7a Spark 3.5 on EMR 7.x.** `gradle-spark3.5.properties` still names `emr-6.10.0` (Spark 3.3.1); move the
+  benchmarks and EMR templates to an EMR 7.x release that ships Spark 3.5.
 - **5.8 YARN external backend** launcher on 4.x.
 - **5.9 Docs.** `migration_guide.rst` 3.46→4.x incl. Flow/REPL removal and `flowURL` behaviour; Azure Databricks pages
   updated with dedicated-mode, MOJO deployment and autoscaling notes; README badges; `REPO_INDEX.md` refresh.
