@@ -25,6 +25,7 @@ import tempfile
 import warnings
 import zipfile
 from ai.h2o.sparkling.VersionComponents import VersionComponents
+from ai.h2o.sparkling import SparkVersionSupport
 from ai.h2o.sparkling.BackingJar import BackingJar
 from codecs import open
 from os import path
@@ -222,16 +223,9 @@ class Initializer(object):
             Please make sure Spark and PySparkling versions are compatible.""".format(
                 sparkVersionFromPySparkling, sparkVersionFromPySpark))
 
-        if sparkVersionFromPySpark == "2.1":
-            warnings.warn(
-                "PySpark {} is unsupported since the Sparkling Water version 3.34.0.1-1.".format(pyspark.__version__))
-
-        if sparkVersionFromPySpark == "2.2":
-            warnings.warn(
-                "PySpark {} is unsupported since the Sparkling Water version 3.38.0.1-1.".format(pyspark.__version__))
-
-        if sparkVersionFromPySpark == "2.3":
-            warnings.warn("PySpark {} is deprecated and ".format(pyspark.__version__) +
-                      "the support will be removed in the Sparkling Water version 3.44.")
+        sparkSupportWarning = SparkVersionSupport.warning(
+            pyspark.__version__, SparkVersionSupport.status(sparkVersionFromPySpark))
+        if sparkSupportWarning is not None:
+            warnings.warn(sparkSupportWarning)
 
         return version

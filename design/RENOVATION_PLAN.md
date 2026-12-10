@@ -258,11 +258,15 @@ blocking), then training lane (3.8–3.16, does not block scoring).
 - **5.6 Kubernetes images** for 4.x with `integTest` on K8s.
 - **5.7 EMR templates** for the first EMR release that ships a supported Spark minor (EMR 8.x ships 4.0, which is not
   shipped).
+- **5.7a Spark 3.5 on EMR 7.x.** `gradle-spark3.5.properties` still names `emr-6.10.0` (Spark 3.3.1); move the
+  benchmarks and EMR templates to an EMR 7.x release that ships Spark 3.5.
 - **5.8 YARN external backend** launcher on 4.x.
 - **5.9 Docs.** `migration_guide.rst` 3.46→4.x incl. Flow/REPL removal and `flowURL` behaviour; Azure Databricks pages
   updated with dedicated-mode, MOJO deployment and autoscaling notes; README badges; `REPO_INDEX.md` refresh.
 - **5.9a CODEOWNERS.** Restore `.github/CODEOWNERS` (deleted on `mm/refactoring` to avoid review requests on every
   PR) from `master`, review the owners and add path owners for the new layout; last PR before merging into `master`.
+- **5.9b Spark version support table.** One source (e.g. `gradle.properties`) for the Spark minor →
+  deprecated/unsupported table now kept in both core and py-scoring `SparkVersionSupport`.
 - **5.10 Release.** Version suffixes `-4.1/-4.2/-4.3`, Maven `_2.13`, PyPI `h2o_pysparkling_4.x` and
   `h2o_pysparkling_scoring_4.x`, S3 layout.
 - **5.11 Research: elastic H2O (placeholder).** Whether newer Spark (decommissioning, dynamic allocation, stage-level

@@ -78,7 +78,7 @@ ext {
   rProjects = [project(':sparkling-water-r'), project(':sparkling-water-r-cran')]
   docProjects = [project(':sparkling-water-doc')]
 
-  scalaTestVersions = ['2.11': '2.2.1', '2.12': '3.0.8']
+  scalaTestVersions = ['2.12': '3.0.8']
   numpyVersions = ['3.6': '1.19.5', '3.7': '1.19.5', 'default': '1.23.5']
 }
 
