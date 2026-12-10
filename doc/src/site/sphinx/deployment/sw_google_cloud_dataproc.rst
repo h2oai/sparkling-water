@@ -5,6 +5,8 @@ This section describes how to run Sparkling Water on `Google Cloud Dataproc <htt
 It is meant to get you up and running with Sparkling Water on Google Cloud Dataproc as fast as possible so you can try it out.
 For further usage and productionizing some adjustments like `initialization actions <https://cloud.google.com/dataproc/docs/concepts/configuring-clusters/init-actions>`__ will be required.
 In this tutorial we will use Dataproc image version 2.2-debian12 which has Spark 3.5 and Scala 2.12.
+On Java 17, Sparkling Water needs the JVM flags in ``JAVA_EXPORTS`` below on the driver and executors;
+the job submissions pass them, and Java 11 accepts them as well.
 
 1. Install the `Google Cloud SDK <https://cloud.google.com/sdk/docs/install>`__. Login to your account.
 2. Download `Sparkling water <http://h2o-release.s3.amazonaws.com/sparkling-water/spark-SUBST_SPARK_MAJOR_VERSION/latest.html>`__.
@@ -81,12 +83,13 @@ In this tutorial we will use Dataproc image version 2.2-debian12 which has Spark
 
         .. code:: bash
 
+            JAVA_EXPORTS='--add-exports=java.base/sun.net.www.protocol.http=ALL-UNNAMED --add-exports=java.base/sun.net.www.protocol.https=ALL-UNNAMED'
             gcloud dataproc jobs submit spark \
             --class=SparklingWaterGcpExampleJob \
             --cluster=$DATAPROC_CLUSTER_NAME \
             --region=$GCP_REGION \
             --jars "$SPARKLING_WATER_JAR,$EXAMPLE_JOB_JAR" \
-            --properties=spark.dynamicAllocation.enabled=false,spark.scheduler.minRegisteredResourcesRatio=1,spark.executor.instances=3
+            --properties="^#^spark.dynamicAllocation.enabled=false#spark.scheduler.minRegisteredResourcesRatio=1#spark.executor.instances=3#spark.driver.extraJavaOptions=$JAVA_EXPORTS#spark.executor.extraJavaOptions=$JAVA_EXPORTS"
 
 
     .. tab-container:: Python
@@ -129,8 +132,9 @@ In this tutorial we will use Dataproc image version 2.2-debian12 which has Spark
 
         .. code:: bash
 
+            JAVA_EXPORTS='--add-exports=java.base/sun.net.www.protocol.http=ALL-UNNAMED --add-exports=java.base/sun.net.www.protocol.https=ALL-UNNAMED'
             gcloud dataproc jobs submit pyspark sparkling_water_gcp_example_job.py \
             --cluster=$DATAPROC_CLUSTER_NAME \
             --region=$GCP_REGION \
             --py-files $PYSPARKLING_ZIP \
-            --properties=spark.dynamicAllocation.enabled=false,spark.scheduler.minRegisteredResourcesRatio=1,spark.executor.instances=3
+            --properties="^#^spark.dynamicAllocation.enabled=false#spark.scheduler.minRegisteredResourcesRatio=1#spark.executor.instances=3#spark.driver.extraJavaOptions=$JAVA_EXPORTS#spark.executor.extraJavaOptions=$JAVA_EXPORTS"
