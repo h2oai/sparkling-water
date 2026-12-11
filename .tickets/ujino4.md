@@ -22,4 +22,4 @@ Also without the runner: core/src/test/scala/ai/h2o/sparkling/backend/converters
 
 ## Note 2026-12-11T02:52:03Z
 
-JSONDataFrameSerializerTestSuite: @RunWith added, 20/20 pass. DataExchangeTestSuite (core) also lacked the runner since d0ba7db43 (2020, deliberate); enabling it gives 462 tests / 82 failures (Boolean->TINYINT, nullable byte/short distinct counts) -> left disabled, ticket garog9. No other runner-less *Suite.scala (BenchSuite is a base trait).
+JSONDataFrameSerializerTestSuite: @RunWith added, 20/20 pass. DataExchangeTestSuite (core) also lacked the runner since d0ba7db43 (2020, deliberate); enabling it gives 462 tests / 82 failures (49 Boolean type mismatches from a stale byte cast in the expected frame, 29 distinct-count, 4 EOF) -> left disabled, ticket garog9. No other runner-less *Suite.scala (BenchSuite is a base trait).

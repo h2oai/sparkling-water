@@ -180,7 +180,8 @@ Scoring lane first (1.1–1.12), then training-only removals and ports (1.13–1
 - **2.7 Spark 3.5 / Scala 2.13: `ml`, `examples`, `py`/`r`, `package`, `assembly` (`_2.13` artifact names).**
   Verify: `./gradlew test -Pspark=3.5 -PscalaVersion=2.13.<dbr>`.
 - **2.7a Re-enable `DataExchangeTestSuite`.** Off since 2020; with the runner back 82 of 462 Spark ↔ H2OFrame round
-  trips fail (Boolean → TINYINT, nullable byte/short columns). Decide the per-type contract, then enable it.
+  trips fail (stale Boolean → byte cast in the expected frame, nullable Boolean/byte row counts, EOFs). Decide the
+  per-type contract, then enable it.
 - **2.8 M1b: training on Azure Databricks.** Full `_2.13` assembly + wheel, `ci/databricksTests`, 1.3 fixtures load.
   Output: update `design/databricks-baseline-2026-11.md`. **Milestone M1.**
 
