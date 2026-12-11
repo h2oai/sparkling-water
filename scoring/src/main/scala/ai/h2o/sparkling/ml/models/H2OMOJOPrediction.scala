@@ -61,7 +61,7 @@ trait H2OMOJOPrediction
       case ModelCategory.Clustering => getClusteringPredictionUDF(schema, uid, mojoFileName, configInitializers)
       case ModelCategory.DimReduction => getDimReductionPredictionUDF(schema, uid, mojoFileName, configInitializers)
       case ModelCategory.WordEmbedding =>
-        getWordEmbeddingPredictionUDF(schema, uid, mojoFileName, configInitializers, getFeaturesCols())
+        getWordEmbeddingPredictionUDF(schema, uid, mojoFileName, configInitializers, getFeaturesCols().toSeq)
       case ModelCategory.AnomalyDetection => getAnomalyPredictionUDF(schema, uid, mojoFileName, configInitializers)
       case ModelCategory.Ordinal => getOrdinalPredictionUDF(schema, uid, mojoFileName, configInitializers)
       case ModelCategory.CoxPH => getCoxPHPredictionUDF(schema, uid, mojoFileName, configInitializers)

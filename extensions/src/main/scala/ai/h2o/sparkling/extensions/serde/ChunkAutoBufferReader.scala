@@ -108,7 +108,7 @@ final class ChunkAutoBufferReader(val inputStream: InputStream) extends Closeabl
 
   private def addToChunk(chunk: NewChunk, data: Long): Unit = {
     if (isLastNA) chunk.addNA()
-    else chunk.addNum(data)
+    else chunk.addNum(data.toDouble)
   }
 
   private def addToChunk(chunk: NewChunk, data: Double): Unit = {

@@ -7,6 +7,7 @@ description = "Sparkling Water Scoring Assembly"
 dependencies {
   implementation(project(":sparkling-water-scoring")) {
     exclude group: "org.xerial.snappy", module: "snappy-java"
+    exclude group: "org.scala-lang.modules", module: "scala-collection-compat_${scalaBaseVersion}" // provided by Spark
   }
 }
 

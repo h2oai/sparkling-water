@@ -27,7 +27,7 @@ final class LogLevelHandler extends Handler {
 
   def setLogLevel(version: Int, request: LogLevelV3): LogLevelV3 = {
     new MRTask() {
-      override def setupLocal() {
+      override def setupLocal(): Unit = {
         if (!Log.LVLS.contains(request.log_level)) {
           Log.warn(s"Log level remains unchanged as [$request.log_level] is not a supported log level.")
         } else {

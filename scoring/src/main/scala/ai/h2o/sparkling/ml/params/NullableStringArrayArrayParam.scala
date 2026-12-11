@@ -23,7 +23,7 @@ import org.json4s.jackson.JsonMethods.{compact, parse, render}
 import org.json4s.{JNull, JValue}
 import water.AutoBuffer
 
-import scala.collection.JavaConverters._
+import scala.jdk.CollectionConverters._
 
 class NullableStringArrayArrayParam(parent: Params, name: String, doc: String, isValid: Array[Array[String]] => Boolean)
   extends Param[Array[Array[String]]](parent, name, doc, isValid) {

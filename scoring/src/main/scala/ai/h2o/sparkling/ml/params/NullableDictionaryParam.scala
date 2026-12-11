@@ -23,7 +23,7 @@ import org.json4s.JsonAST.JNull
 import org.json4s.jackson.JsonMethods.{compact, render}
 import org.json4s.jackson.Serialization.{read, write}
 
-import scala.collection.JavaConverters._
+import scala.jdk.CollectionConverters._
 
 class NullableDictionaryParam[T: Manifest](
     parent: Params,
@@ -35,7 +35,7 @@ class NullableDictionaryParam[T: Manifest](
   def this(parent: Params, name: String, doc: String) =
     this(parent, name, doc, (_: java.util.Map[String, T]) => true)
 
-  implicit def formats = DefaultFormats
+  implicit def formats: DefaultFormats.type = DefaultFormats
 
   override def jsonEncode(dictionary: java.util.Map[String, T]): String = {
     if (dictionary == null) {

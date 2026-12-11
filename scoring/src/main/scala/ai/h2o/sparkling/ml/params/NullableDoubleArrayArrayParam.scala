@@ -21,7 +21,7 @@ import org.apache.spark.ml.param.{Param, ParamPair, Params}
 import org.json4s.JsonAST.{JArray, JNull}
 import org.json4s.jackson.JsonMethods.{compact, parse, render}
 
-import scala.collection.JavaConverters._
+import scala.jdk.CollectionConverters._
 
 class NullableDoubleArrayArrayParam(parent: Params, name: String, doc: String, isValid: Array[Array[Double]] => Boolean)
   extends Param[Array[Array[Double]]](parent, name, doc, isValid) {

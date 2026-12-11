@@ -31,7 +31,7 @@ import org.apache.spark.sql.functions._
 import org.apache.spark.sql.types._
 
 import java.io._
-import scala.collection.JavaConverters._
+import scala.jdk.CollectionConverters._
 
 class H2OMOJOPipelineModel(override val uid: String)
   extends Model[H2OMOJOPipelineModel]

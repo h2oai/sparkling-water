@@ -128,6 +128,7 @@ configure(allprojects) { project ->
   ext {
     scalaVersion = loadVersionSpecificProp("scalaVersion", versionSpecificProps)
     scalaBaseVersion = scalaVersion.substring(0, 4)
+    scalaCollectionCompatVersion = loadVersionSpecificProp("scalaCollectionCompatVersion", versionSpecificProps)
     scalaTestVersion = scalaTestVersions[scalaBaseVersion]
     // h2oBuild property is defined in gradle.properties
     h2oVersion = "$h2oMajorVersion.$h2oBuild"

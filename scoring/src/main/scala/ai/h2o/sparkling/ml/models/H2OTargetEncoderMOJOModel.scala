@@ -19,7 +19,7 @@ package ai.h2o.sparkling.ml.models
 
 import java.io.File
 
-import scala.collection.JavaConverters._
+import scala.jdk.CollectionConverters._
 import _root_.hex.genmodel.algos.targetencoder.TargetEncoderMojoModel
 import _root_.hex.genmodel.easy.EasyPredictModelWrapper
 import ai.h2o.sparkling.ml.params.H2OTargetEncoderProblemType
@@ -62,16 +62,20 @@ class H2OTargetEncoderMOJOModel(override val uid: String)
       val withPredictionsDF = applyPredictionUdf(dataset, _ => udfWrapper.mojoUdf)
       new DatasetWrapper(withPredictionsDF)
         .withColumns(
-          outputCols,
-          outputCols.zip(getInputCols()).map {
-            case (outputCol, inputColGroup) =>
-              val (outputColsFromMapping, index) = inOutMapping.getOrElse(inputColGroup.toList, (Seq.empty[String], 0))
-              if (outputColsFromMapping.length == 0) {
-                throw new RuntimeException(
-                  s"The target encoder MOJO model doesn't return any column for the input column group '$outputColsFromMapping'")
-              }
-              col(outputColumnName)(index) as outputCol
-          })
+          outputCols.toSeq,
+          outputCols
+            .zip(getInputCols())
+            .map {
+              case (outputCol, inputColGroup) =>
+                val (outputColsFromMapping, index) =
+                  inOutMapping.getOrElse(inputColGroup.toList, (Seq.empty[String], 0))
+                if (outputColsFromMapping.length == 0) {
+                  throw new RuntimeException(
+                    s"The target encoder MOJO model doesn't return any column for the input column group '$outputColsFromMapping'")
+                }
+                col(outputColumnName)(index) as outputCol
+            }
+            .toSeq)
         .drop(outputColumnName)
     }
   }

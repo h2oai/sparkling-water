@@ -59,7 +59,7 @@ class StackTraceCollector extends AbstractH2OExtension {
   private class StackTraceCollectorThread extends Thread("StackTraceCollectorThread") {
     setDaemon(true)
 
-    import scala.collection.JavaConverters._
+    import scala.jdk.CollectionConverters._
 
     override def run(): Unit = {
       while (true) {

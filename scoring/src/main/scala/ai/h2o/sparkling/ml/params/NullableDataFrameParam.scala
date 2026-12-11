@@ -34,8 +34,7 @@ class NullableDataFrameParam(
   def w(value: DataFrame): ParamPair[DataFrameSerializationWrapper] = w(toWrapper(value))
 
   override def jsonEncode(dataFrameWrapper: DataFrameSerializationWrapper): String = {
-    val serializerClassName = parent.getDataFrameSerializer()
-    val serializer = Class.forName(serializerClassName).newInstance().asInstanceOf[DataFrameSerializer]
+    val serializer = DataFrameSerializer.forClassName(parent.getDataFrameSerializer())
     DataFrameJsonSerialization.encodeDataFrame(dataFrameWrapper, serializer)
   }
 
