@@ -10,4 +10,5 @@ roots:
   - geyab7
   - cimmo7
   - sirdu3
+  - rakiv6
 ---
