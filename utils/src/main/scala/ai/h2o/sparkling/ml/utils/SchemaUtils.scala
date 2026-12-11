@@ -17,13 +17,12 @@
 
 package ai.h2o.sparkling.ml.utils
 
-import ai.h2o.sparkling.sql.catalyst.encoders.RowEncoder
 import org.apache.spark.ml.attribute.AttributeGroup
 import org.apache.spark.rdd.RDD
 import org.apache.spark.sql.catalyst.expressions.GenericRowWithSchema
 import org.apache.spark.sql.functions.col
 import org.apache.spark.sql.types._
-import org.apache.spark.sql.{DataFrame, Dataset, Row}
+import org.apache.spark.sql.{DataFrame, Dataset, Encoder, Encoders, Row}
 import org.apache.spark.{ExposeUtils, ml, mllib}
 
 import scala.collection.mutable.ArrayBuffer
@@ -47,7 +46,7 @@ object SchemaUtils {
   }
 
   def flattenDataFrame(df: DataFrame, flatSchema: StructType): DataFrame = {
-    implicit val rowEncoder = RowEncoder(flatSchema)
+    implicit val rowEncoder: Encoder[Row] = Encoders.row(flatSchema)
     val numberOfColumns = flatSchema.fields.length
     val nameToIndexMap = flatSchema.fields.map(_.name).zipWithIndex.toMap
     val originalSchema = df.schema

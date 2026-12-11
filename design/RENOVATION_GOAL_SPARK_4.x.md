@@ -171,8 +171,8 @@ Grouped by module; file paths relative to repo root. Counts are from grep on 202
   wraps the private `SparkUserDefinedFunction` case class; in 4.x it still exists in `org.apache.spark.sql.expressions`
   but the Dataset/Column API moved to `sql-api` + `sql.classic`. Preferred fix: drop the shim and use public
   `functions.udf(f, dataType)` (12 call sites in `scoring`/`ml`/`core`).
-- `ai/h2o/sparkling/sql/catalyst/encoders/RowEncoder.scala` (one per Spark version): 4.1, 4.2 and 4.3 all have
-  `ExpressionEncoder(schema: StructType)`, so one `scala_spark_others` shim covers 4.x (or drop the shim entirely).
+- `ai/h2o/sparkling/sql/catalyst/encoders/RowEncoder.scala`: deleted in step 1.7; the call sites use the public
+  `Encoders.row(schema)`, present in Spark 3.5 and 4.x.
 - `org.apache.spark.sql.{DatasetExtensions, DataTypeExtensions, SWGenericRow}`: `DataType.jsonValue`/`parseDataType`
   are `private[sql]` and still exist; `GenericRow` moved to `sql-api` but same package. Verify at compile time.
 - `SparkSessionUtils`: `StaticSQLConf.CATALOG_IMPLEMENTATION` still internal; `SparkSession.builder().getOrCreate()` fine.

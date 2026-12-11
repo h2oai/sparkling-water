@@ -16,7 +16,6 @@
  */
 package ai.h2o.sparkling
 
-import ai.h2o.sparkling.sql.catalyst.encoders.RowEncoder
 import java.io.File
 import java.sql.Timestamp
 import org.apache.spark.mllib
@@ -24,7 +23,7 @@ import org.apache.spark.rdd.RDD
 import org.apache.spark.sql.catalyst.expressions.GenericRowWithSchema
 import org.apache.spark.sql.functions.{lit, rand}
 import org.apache.spark.sql.types._
-import org.apache.spark.sql.{DataFrame, Dataset, Row, SparkSession}
+import org.apache.spark.sql.{DataFrame, Dataset, Encoder, Encoders, Row, SparkSession}
 import org.scalatest.Matchers
 
 import scala.util.Random
@@ -128,7 +127,7 @@ object TestUtils extends Matchers {
       spark: SparkSession,
       schemaHolder: SchemaHolder,
       settings: GenerateDataFrameSettings): DataFrame = {
-    implicit val encoder = RowEncoder(schemaHolder.schema)
+    implicit val encoder: Encoder[Row] = Encoders.row(schemaHolder.schema)
     val numberOfPartitions = Math.max(1, settings.numberOfRows / settings.rowsPerPartition)
     spark
       .range(settings.numberOfRows)
