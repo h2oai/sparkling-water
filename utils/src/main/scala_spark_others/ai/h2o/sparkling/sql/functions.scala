@@ -22,8 +22,12 @@ import org.apache.spark.sql.expressions.UserDefinedFunction
 import org.apache.spark.sql.types.DataType
 
 /**
-  * This objects contains functions from org.apache.spark.sql.functions which are not compatible across all Spark
-  * versions supported by Sparkling Water.
+  * Untyped UDF construction. The public `org.apache.spark.sql.functions.udf(f, dataType)` throws unless
+  * `spark.sql.legacy.allowUntypedScalaUDF` is set. The call sites build untyped rows (`GenericRowWithSchema`); for some
+  * of them, such as binomial predictions with optional contributions, leaf node assignments or staged probabilities,
+  * the `StructType` depends on model settings known only at runtime. Lives in `scala_spark_others` because it reaches
+  * Spark-private API through `org.apache.spark.sql.expose.SparkUserDefinedFunction`; a Spark minor that changes that
+  * API gets its own `scala_spark_<X.Y>` copy.
   */
 object functions {
   def udf(f: AnyRef, dataType: DataType): UserDefinedFunction = {
