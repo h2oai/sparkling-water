@@ -40,8 +40,11 @@ fi
 if [[ ! -x "$work/venv/bin/python" ]]; then
   "$PYTHON" -m venv "$work/venv"
 fi
-# PySparkling <= 3.46.0.6 imports pkg_resources, which recent setuptools releases removed.
-"$work/venv/bin/pip" install -q --upgrade "numpy<2" "setuptools<80" "$PY_PACKAGE"
+# Only the released PySparkling (<= 3.46.0.6) imports pkg_resources, which recent setuptools releases removed; a
+# local build needs no setuptools pin.
+pins=("numpy<2")
+[[ -f "$PY_PACKAGE" ]] || pins+=("setuptools<80")
+"$work/venv/bin/pip" install -q --upgrade "${pins[@]}" "$PY_PACKAGE"
 if [[ -f "$PY_PACKAGE" ]]; then # pip skips a local wheel whose version is installed; reinstall a rebuilt one
   "$work/venv/bin/pip" install -q --force-reinstall --no-deps "$PY_PACKAGE"
 fi
