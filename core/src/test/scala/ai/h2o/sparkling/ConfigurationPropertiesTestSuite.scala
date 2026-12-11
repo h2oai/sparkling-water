@@ -22,13 +22,15 @@ import java.nio.file.{Files, Path}
 
 import org.apache.spark.sql.SparkSession
 import org.junit.runner.RunWith
-import org.scalatest.junit.JUnitRunner
-import org.scalatest.{BeforeAndAfterEach, FunSuite, Matchers}
+import org.scalatest.funsuite.AnyFunSuite
+import org.scalatest.matchers.should.Matchers
+import org.scalatestplus.junit.JUnitRunner
+import org.scalatest.BeforeAndAfterEach
 
 import scala.collection.JavaConverters._
 
 abstract class ConfigurationPropertiesTestSuite
-  extends FunSuite
+  extends AnyFunSuite
   with Matchers
   with BeforeAndAfterEach
   with SparkTestContext {
@@ -119,7 +121,7 @@ class ConfigurationPropertiesTestSuite_SetNotifyLocalViaNodeExtraProperties
 }
 
 abstract class ConfigurationPropertiesTestSuite_ExternalCommunicationCompression(compressionType: String)
-  extends FunSuite
+  extends AnyFunSuite
   with BeforeAndAfterEach
   with Matchers
   with SharedH2OTestContext {

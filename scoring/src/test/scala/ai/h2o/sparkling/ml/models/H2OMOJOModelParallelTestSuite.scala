@@ -21,11 +21,11 @@ import ai.h2o.sparkling.ScoringTestUtils.assertDataFramesAreIdentical
 import ai.h2o.sparkling.SparkOnlyTestContext
 import org.apache.spark.sql.DataFrame
 import org.junit.runner.RunWith
-import org.scalatest.FunSuite
-import org.scalatest.junit.JUnitRunner
+import org.scalatest.funsuite.AnyFunSuite
+import org.scalatestplus.junit.JUnitRunner
 
 @RunWith(classOf[JUnitRunner])
-class H2OMOJOModelParallelTestSuite extends FunSuite with SparkOnlyTestContext {
+class H2OMOJOModelParallelTestSuite extends AnyFunSuite with SparkOnlyTestContext {
 
   private lazy val prostateDataFrame: DataFrame = spark.read
     .option("header", "true")

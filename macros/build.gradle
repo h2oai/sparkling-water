@@ -6,7 +6,8 @@ dependencies {
   compileOnly("org.scala-lang:scala-reflect:${scalaVersion}")
 
   testImplementation("org.scalatest:scalatest_${scalaBaseVersion}:${scalaTestVersion}")
-  testImplementation("junit:junit:4.11")
+  testImplementation("org.scalatestplus:junit-4-13_${scalaBaseVersion}:${scalaTestPlusJunitVersion}")
+  testImplementation("junit:junit:${junitVersion}")
   testImplementation("org.apache.spark:spark-core_${scalaBaseVersion}:${sparkVersion}")
   testImplementation(project(":sparkling-water-core"))
 }

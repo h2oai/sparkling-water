@@ -28,11 +28,12 @@ import org.apache.spark.sql.functions._
 import org.apache.spark.sql.{DataFrame, SparkSession}
 import ai.h2o.sparkling.utils.ScalaUtils.withResource
 import org.junit.runner.RunWith
-import org.scalatest.junit.JUnitRunner
-import org.scalatest.{FunSuite, Matchers}
+import org.scalatest.funsuite.AnyFunSuite
+import org.scalatest.matchers.should.Matchers
+import org.scalatestplus.junit.JUnitRunner
 
 @RunWith(classOf[JUnitRunner])
-class H2OMOJOModelTestSuite extends FunSuite with SharedH2OTestContext with Matchers {
+class H2OMOJOModelTestSuite extends AnyFunSuite with SharedH2OTestContext with Matchers {
 
   override def createSparkSession(): SparkSession = sparkSession("local[*]")
 

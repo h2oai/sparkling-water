@@ -114,17 +114,20 @@ dependencies {
   testImplementation(project(':sparkling-water-extensions'))
   testImplementation(project(':sparkling-water-macros'))
   testImplementation("org.scalatest:scalatest_${scalaBaseVersion}:${scalaTestVersion}")
-  testImplementation("junit:junit:4.11")
+  testImplementation("org.scalatestplus:junit-4-13_${scalaBaseVersion}:${scalaTestPlusJunitVersion}")
+  testImplementation("junit:junit:${junitVersion}")
 
   integTestImplementation("org.scala-lang:scala-library:${scalaVersion}")
   integTestImplementation("org.scalatest:scalatest_${scalaBaseVersion}:${scalaTestVersion}")
-  integTestImplementation("junit:junit:4.11")
+  integTestImplementation("org.scalatestplus:junit-4-13_${scalaBaseVersion}:${scalaTestPlusJunitVersion}")
+  integTestImplementation("junit:junit:${junitVersion}")
   integTestImplementation("io.fabric8:kubernetes-client:${fabricK8sClientVersion}")
   integTestImplementation('com.unboundid:unboundid-ldapsdk:6.0.7')
 
   benchImplementation("org.scala-lang:scala-library:${scalaVersion}")
   benchImplementation("org.scalatest:scalatest_${scalaBaseVersion}:${scalaTestVersion}")
-  benchImplementation("junit:junit:4.11")
+  benchImplementation("org.scalatestplus:junit-4-13_${scalaBaseVersion}:${scalaTestPlusJunitVersion}")
+  benchImplementation("junit:junit:${junitVersion}")
 }
 
 task createSparkVersionFile {

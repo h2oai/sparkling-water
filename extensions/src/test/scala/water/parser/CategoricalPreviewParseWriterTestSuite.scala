@@ -17,11 +17,12 @@
 package water.parser
 
 import org.junit.runner.RunWith
-import org.scalatest.junit.JUnitRunner
-import org.scalatest.{FunSuite, Matchers}
+import org.scalatest.funsuite.AnyFunSuite
+import org.scalatest.matchers.should.Matchers
+import org.scalatestplus.junit.JUnitRunner
 
 @RunWith(classOf[JUnitRunner])
-class CategoricalPreviewParseWriterTestSuite extends FunSuite with Matchers {
+class CategoricalPreviewParseWriterTestSuite extends AnyFunSuite with Matchers {
 
   val testCases = Seq(
     Seq.empty[String],

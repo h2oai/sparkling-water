@@ -25,13 +25,13 @@ import ai.h2o.sparkling.SparkOnlyTestContext
 import ai.h2o.sparkling.ml.models.ScoringFixtures._
 import org.apache.spark.sql.DataFrame
 import org.apache.spark.sql.types.DataType
-import org.scalatest.FunSuite
+import org.scalatest.funsuite.AnyFunSuite
 
 /**
   * Loads the frozen [[ScoringFixtures]] with the current build: each saved stage must reproduce the predictions stored
   * when it was generated, and must survive a save and load through the current writer.
   */
-abstract class CrossVersionLoadTestBase(fixtures: Seq[Fixture]) extends FunSuite with SparkOnlyTestContext {
+abstract class CrossVersionLoadTestBase(fixtures: Seq[Fixture]) extends AnyFunSuite with SparkOnlyTestContext {
 
   private def input(fixture: Fixture): DataFrame = spark.read.parquet(fixture.dataset.path)
 

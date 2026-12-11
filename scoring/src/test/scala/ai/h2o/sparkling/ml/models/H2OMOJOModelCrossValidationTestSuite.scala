@@ -19,12 +19,12 @@ package ai.h2o.sparkling.ml.models
 
 import ai.h2o.sparkling.SparkOnlyTestContext
 import org.junit.runner.RunWith
-import org.scalatest.FunSuite
-import org.scalatest.junit.JUnitRunner
+import org.scalatest.funsuite.AnyFunSuite
+import org.scalatestplus.junit.JUnitRunner
 
 /** Runs on the scoring test classpath, which, like the scoring package, has no `api-generation`. */
 @RunWith(classOf[JUnitRunner])
-class H2OMOJOModelCrossValidationTestSuite extends FunSuite with SparkOnlyTestContext {
+class H2OMOJOModelCrossValidationTestSuite extends AnyFunSuite with SparkOnlyTestContext {
 
   test("The cross-validation metrics summary carries Sparkling Water metric names") {
     val model =

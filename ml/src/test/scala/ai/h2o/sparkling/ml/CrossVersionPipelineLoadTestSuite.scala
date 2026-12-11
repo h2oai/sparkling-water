@@ -34,8 +34,8 @@ import org.apache.spark.ml.{Estimator, Pipeline, PipelineModel, PipelineStage}
 import org.apache.spark.sql.{DataFrame, SparkSession}
 import org.apache.spark.sql.types.DataType
 import org.junit.runner.RunWith
-import org.scalatest.FunSuite
-import org.scalatest.junit.JUnitRunner
+import org.scalatest.funsuite.AnyFunSuite
+import org.scalatestplus.junit.JUnitRunner
 
 import scala.collection.JavaConverters._
 
@@ -46,7 +46,7 @@ import scala.collection.JavaConverters._
   *    must survive a save and load through the current writer.
   */
 @RunWith(classOf[JUnitRunner])
-class CrossVersionPipelineLoadTestSuite extends FunSuite with SparkTestContext {
+class CrossVersionPipelineLoadTestSuite extends AnyFunSuite with SparkTestContext {
 
   override def createSparkSession(): SparkSession = sparkSession("local[*]")
 

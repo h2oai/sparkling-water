@@ -9,7 +9,8 @@ dependencies {
 
   testImplementation("org.scala-lang:scala-library:${scalaVersion}")
   testImplementation("org.scalatest:scalatest_${scalaBaseVersion}:${scalaTestVersion}")
-  testImplementation("junit:junit:4.11")
+  testImplementation("org.scalatestplus:junit-4-13_${scalaBaseVersion}:${scalaTestPlusJunitVersion}")
+  testImplementation("junit:junit:${junitVersion}")
   testImplementation("ai.h2o:h2o-core:${h2oVersion}")
 }
 

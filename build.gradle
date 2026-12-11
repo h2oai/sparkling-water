@@ -78,7 +78,7 @@ ext {
   rProjects = [project(':sparkling-water-r'), project(':sparkling-water-r-cran')]
   docProjects = [project(':sparkling-water-doc')]
 
-  scalaTestVersions = ['2.12': '3.0.8']
+  scalaTestVersions = ['2.12': '3.2.19']
   numpyVersions = ['3.6': '1.19.5', '3.7': '1.19.5', 'default': '1.23.5']
 }
 
@@ -137,7 +137,9 @@ configure(allprojects) { project ->
       " with different major Spark versions.")
     }
     sparkMajorVersion = sparkVersion.count(".") == 1 ? sparkVersion : sparkVersion.substring(0, sparkVersion.lastIndexOf('.'))
-    junitVersion = '4.11'
+    junitVersion = '4.13.2'
+    // ScalaTest's JUnit 4 runner (org.scalatestplus.junit.JUnitRunner); <scalaTestVersion>.<patch> of the bridge
+    scalaTestPlusJunitVersion = "${scalaTestVersion}.0"
     minSupportedJavaVersion = loadVersionSpecificProp("minSupportedJavaVersion", versionSpecificProps)
     supportedEmrVersion = loadVersionSpecificProp("supportedEmrVersion", versionSpecificProps)
     unsupportedMinorSparkVersions = loadVersionSpecificProp("unsupportedMinorSparkVersions", versionSpecificProps)

@@ -19,11 +19,11 @@ package ai.h2o.sparkling.macros
 
 import org.apache.spark.expose.Logging
 import org.junit.runner.RunWith
-import org.scalatest.FunSuite
-import org.scalatest.junit.JUnitRunner
+import org.scalatest.funsuite.AnyFunSuite
+import org.scalatestplus.junit.JUnitRunner
 
 @RunWith(classOf[JUnitRunner])
-class DeprecatedMethodMacroTestSuite extends FunSuite with Logging {
+class DeprecatedMethodMacroTestSuite extends AnyFunSuite with Logging {
 
   class VariousAnnotationUsages {
     @DeprecatedMethod(replacement = "replacing method")
