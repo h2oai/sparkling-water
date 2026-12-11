@@ -19,11 +19,11 @@ package ai.h2o.sparkling.bench
 
 import java.util.concurrent.TimeUnit
 
-import org.scalatest.FunSuite
+import org.scalatest.funsuite.AnyFunSuite
 
 import scala.concurrent.duration.TimeUnit
 
-class BenchSuite extends FunSuite {
+class BenchSuite extends AnyFunSuite {
 
   protected def benchTest(
       testName: String,

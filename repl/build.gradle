@@ -9,7 +9,8 @@ dependencies {
 
   testImplementation("org.apache.spark:spark-repl_${scalaBaseVersion}:${sparkVersion}")
   testImplementation("org.scalatest:scalatest_${scalaBaseVersion}:${scalaTestVersion}")
-  testImplementation("junit:junit:4.11")
+  testImplementation("org.scalatestplus:junit-4-13_${scalaBaseVersion}:${scalaTestPlusJunitVersion}")
+  testImplementation("junit:junit:${junitVersion}")
   testImplementation(project(":sparkling-water-core"))
   testImplementation(project(path: ':sparkling-water-core', configuration: 'testArchives'))
 }

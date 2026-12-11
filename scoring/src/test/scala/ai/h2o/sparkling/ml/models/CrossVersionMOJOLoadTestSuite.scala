@@ -22,7 +22,7 @@ import java.io.File
 import ai.h2o.sparkling.ScoringTestUtils.{assertSameModel, assertSameParams}
 import ai.h2o.sparkling.ml.models.ScoringFixtures._
 import org.junit.runner.RunWith
-import org.scalatest.junit.JUnitRunner
+import org.scalatestplus.junit.JUnitRunner
 
 /**
   * H2O-3 MOJO fixtures. Besides predictions, every parameter of the saved model (details, metrics and metric objects,

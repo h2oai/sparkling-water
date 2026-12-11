@@ -18,7 +18,7 @@
 package ai.h2o.sparkling.ml.models
 
 import org.junit.runner.RunWith
-import org.scalatest.junit.JUnitRunner
+import org.scalatestplus.junit.JUnitRunner
 
 /** Driverless AI MOJO pipeline fixtures; scoring them needs a Driverless AI licence (`-PtestMojoPipeline=true`). */
 @RunWith(classOf[JUnitRunner])

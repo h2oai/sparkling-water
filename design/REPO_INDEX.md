@@ -233,7 +233,8 @@ Shadow jars: `assembly` (full), `assembly-scoring` (scoring only), `assembly-ext
 
 ## 5. Tests and conventions
 
-- Scala tests: ScalaTest `FunSuite` + JUnit runner. Base traits in `core/src/test`: `SparkTestContext`
+- Scala tests: ScalaTest 3.2.19 `AnyFunSuite` (a few `AnyFlatSpec`) + `org.scalatestplus.junit.JUnitRunner`; a suite
+  without `@RunWith(classOf[JUnitRunner])` is not run by Gradle. Base traits in `core/src/test`: `SparkTestContext`
   (creates `SparkSession`, default conf, backend mode from sys prop), `SharedH2OTestContext` (adds `hc`, cluster size 1),
   `TestUtils`. `ml` tests reuse them through the `testArchives` configuration of `core`, and reuse
   `ScoringTestUtils` (row and param comparison) through the `testArchives` configuration of `scoring`.

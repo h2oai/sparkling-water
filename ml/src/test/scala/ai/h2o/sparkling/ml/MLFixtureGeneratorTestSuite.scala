@@ -24,11 +24,11 @@ import java.util.zip.{ZipEntry, ZipOutputStream}
 
 import org.apache.commons.io.FileUtils
 import org.junit.runner.RunWith
-import org.scalatest.FunSuite
-import org.scalatest.junit.JUnitRunner
+import org.scalatest.funsuite.AnyFunSuite
+import org.scalatestplus.junit.JUnitRunner
 
 @RunWith(classOf[JUnitRunner])
-class MLFixtureGeneratorTestSuite extends FunSuite {
+class MLFixtureGeneratorTestSuite extends AnyFunSuite {
 
   private val Markers = Map("home directory" -> "/home/someone", "host name" -> "build-host-7")
 

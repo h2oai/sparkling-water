@@ -21,11 +21,11 @@ import ai.h2o.sparkling.backend.exceptions.RestApiCommunicationException
 import ai.h2o.sparkling.repl.CodeResults
 import org.apache.spark.sql.SparkSession
 import org.junit.runner.RunWith
-import org.scalatest.FunSuite
-import org.scalatest.junit.JUnitRunner
+import org.scalatest.funsuite.AnyFunSuite
+import org.scalatestplus.junit.JUnitRunner
 
 @RunWith(classOf[JUnitRunner])
-class ScalaInterpreterServletTestSuite extends FunSuite with SharedH2OTestContext with ScalaInterpreterRestApi {
+class ScalaInterpreterServletTestSuite extends AnyFunSuite with SharedH2OTestContext with ScalaInterpreterRestApi {
 
   override def createSparkSession(): SparkSession =
     sparkSession(

@@ -18,11 +18,11 @@ package ai.h2o.sparkling
 
 import ai.h2o.sparkling.SparkVersionSupport._
 import org.junit.runner.RunWith
-import org.scalatest.FunSuite
-import org.scalatest.junit.JUnitRunner
+import org.scalatest.funsuite.AnyFunSuite
+import org.scalatestplus.junit.JUnitRunner
 
 @RunWith(classOf[JUnitRunner])
-class SparkVersionSupportTestSuite extends FunSuite {
+class SparkVersionSupportTestSuite extends AnyFunSuite {
 
   private val statuses: Map[String, Status] =
     Map("3.0" -> Unsupported(sinceSWVersion = "3.48.0.1-1"), "3.1" -> Deprecated(removedInSWVersion = "3.50.0.1-1"))
