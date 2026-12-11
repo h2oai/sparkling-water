@@ -22,8 +22,11 @@ import ai.h2o.sparkling.backend.converters.DataFrameConversionSuiteBase
 import ai.h2o.sparkling.utils.JSONDataFrameSerializer
 import org.apache.spark.sql.Row
 import org.json4s.jackson.JsonMethods.{compact, parse, render}
+import org.junit.runner.RunWith
+import org.scalatestplus.junit.JUnitRunner
 import org.apache.spark.sql.types.StructType
 
+@RunWith(classOf[JUnitRunner])
 class JSONDataFrameSerializerTestSuite extends DataFrameConversionSuiteBase {
 
   (simpleColumns ++ simpleColumnsWithNulls).foreach { columnSpec =>
