@@ -22,7 +22,6 @@ import ai.h2o.mojos.runtime.api.{MojoPipelineService, PipelineConfig}
 import ai.h2o.mojos.runtime.frame.MojoColumn.Type
 import ai.h2o.mojos.runtime.frame.MojoFrame
 import ai.h2o.sparkling.ml.params.{H2OAlgorithmMOJOParams, H2OBaseMOJOParams, HasFeatureTypesOnMOJO, ParameterConstructorMethods}
-import ai.h2o.sparkling.sql.catalyst.encoders.RowEncoder
 import com.google.common.collect.Iterators
 import org.apache.spark.annotation.DeveloperApi
 import org.apache.spark.ml.Model
@@ -231,7 +230,7 @@ class H2OMOJOPipelineModel(override val uid: String)
         }
         result.map(_.asInstanceOf[Row])
       }
-    }(RowEncoder(outputSchema))
+    }(Encoders.row(outputSchema))
   }
 
   private def appendPredictions(original: Array[SWGenericRow], predictions: MojoFrame) = {
