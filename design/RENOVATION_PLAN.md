@@ -170,6 +170,8 @@ Scoring lane first (1.1–1.12), then training-only removals and ports (1.13–1
   :sparkling-water-py-scoring:distPython -Pspark=3.5 -PscalaVersion=2.13.<dbr>`.
 - **2.4a DAI pipeline scoring in the Databricks runner.** The 0.2 runner scores the DAI pipeline fixtures too; the
   licence comes from a Databricks secret and its absence fails the run. M1a, M2a, M3a and 5.1 inherit it.
+- **2.4b Local runner on the Scala 2.13 REPL.** Check that `spark-shell -i` still stops at the first failure (true on
+  Scala 2.12.18), so the marker check in `run_local.sh` stays sound; otherwise wrap the test scripts in one method.
 - **2.5 M1a: scoring on Azure Databricks.** 2.4 jar + wheel on DBR 16.4 LTS (Scala 2.13) through the 0.2 runner with the
   1.2 fixtures. **Milestone M1a.**
 - **2.6 Spark 3.5 / Scala 2.13: `extensions`, `core`.** Verify: `:sparkling-water-core:test` with the 2.3 flags.
