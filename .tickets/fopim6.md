@@ -3,6 +3,7 @@ id: fopim6
 status: open
 type: task
 effort: normal
+blocked-by: [ihofa2, jolva8]
 created: 2026-11-10T23:07:36Z
 ---
 # 2.3 Spark 3.5 / Scala 2.13: `macros`, `utils`, `api-generation`, `scoring`

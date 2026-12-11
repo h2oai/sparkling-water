@@ -4,15 +4,15 @@ status: open
 type: feature
 effort: normal
 children:
-  - pelaw5
   - lizab7
-  - fibik8
   - vatig8
+  - pelaw5
   - fopim6
   - wefuv8
   - cigoz7
   - ibafe6
   - tatuy2
+  - fibik8
   - niwal6
   - sojit9
   - garog9
