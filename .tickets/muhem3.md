@@ -5,8 +5,8 @@ type: feature
 effort: normal
 children:
   - lizab7
-  - pelaw5
   - vatig8
+  - pelaw5
   - fopim6
   - wefuv8
   - cigoz7

@@ -15,7 +15,11 @@ should let them start now (`tk ready muhem3`).
   once 2.1a is in.
 - 2.1b moves behind 2.5 (M1a): it fixes the internal backend (`H2OContext.getOrCreate` in `core`), which the scoring
   lane never starts. It stays ahead of 2.6, the first training-lane step.
-- 2.3 gets `tk dep` on 1.9 and 1.10, the two Phase 1 steps it needs. 2.1a, 2.1 and 2.2 need nothing from Phase 1.
+- 2.3 gets `tk dep` on 1.9 and 1.10, the two Phase 1 steps it needs. 2.1a and 2.2 need nothing from Phase 1.
+- Review: 2.1a verifies `utils` + `scoring` on JDK 17; the `core` check moves to 2.1b, because `core`'s suites start an
+  `H2OContext` and Spark's `JavaModuleOptions` list has no flag for the `sun.net.www` handlers 2.1b removes.
+- Review: 2.1 (Gradle 8.x) moves behind 2.2 and gets `tk dep` on 1.13–1.15, so no build file of the REPL or Flow
+  modules is migrated only to be deleted. 2.2 needs no Gradle 8 (toolchains work on the current 7.6).
 
 No step is added, dropped or renumbered. `design/RENOVATION_PLAN.md` lists Phase 2 in the same order.
 

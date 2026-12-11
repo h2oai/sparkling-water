@@ -149,19 +149,21 @@ Scoring lane first (1.1–1.12), then training-only removals and ports (1.13–1
 
 ## Phase 2 – Toolchain and M1 (Scala 2.13 on Spark 3.5 → DBR 16.4 LTS)
 
-Scoring lane (2.1a–2.5), then training lane (2.1b, 2.6–2.8). The scoring lane's toolchain steps 2.1a, 2.1 and 2.2
-need nothing from Phase 1 and may run in parallel with it (`tk ready muhem3`); 2.3 waits on 1.9 and 1.10.
+Scoring lane (2.1a–2.5), then training lane (2.1b, 2.6–2.8). 2.1a and 2.2 need nothing from Phase 1 and may run in
+parallel with it (`tk ready muhem3`); 2.1 waits on 1.13–1.15 (no build file migrated only to be deleted); 2.3 waits on
+1.9 and 1.10.
 
 - **2.1a Spark Java 17 module flags for test JVMs.** Add Spark's `--add-opens` options (the list in Spark's
   `JavaModuleOptions`) as `jvmArgs` of the `test`, `integTest` and `bench` tasks in `gradle/sparkTest.gradle` and
   `gradle/scala.gradle`, only when the test JVM is 17 or newer (baseline 0.1: every Spark suite aborts on JDK 17 without
-  them). Verify: `:sparkling-water-utils:test :sparkling-water-core:test` on JDK 17 match the JDK 11 baseline.
-- **2.1 Gradle 8.x.** Wrapper 8.10+, shadow 8.x, `gradle-use-python` 4.x, spotless 6.x, docker plugin 9.x, release 3.x.
-  Verify: `./gradlew build -x check`, `distPython`, `spotlessCheck`.
+  them). Verify: `:sparkling-water-utils:test :sparkling-water-scoring:test` on JDK 17 match the JDK 11 baseline;
+  `core` on JDK 17 is verified in 2.1b (its `H2OContext` also needs the `sun.net.www` handlers gone).
 - **2.2 Separate JDK toolchain from bytecode target.** New properties `javaToolchainVersion=17` (global) and
   `bytecodeTargetVersion` (8 in `gradle-spark3.5.properties`, 17 for 4.x files) replacing the dual use of
   `minSupportedJavaVersion` in `gradle/scala.gradle`; scalac `-release`, javac `--release`; CI images `eclipse-temurin:17`.
   Verify: `./gradlew clean build -x check -Pspark=3.5` on JDK 17, class files report major version 52.
+- **2.1 Gradle 8.x.** Wrapper 8.10+, shadow 8.x, `gradle-use-python` 4.x, spotless 6.x, docker plugin 9.x, release 3.x.
+  Needs 1.13–1.15. Verify: `./gradlew build -x check`, `distPython`, `spotlessCheck`.
 - **2.3 Spark 3.5 / Scala 2.13: `macros`, `utils`, `api-generation`, `scoring`.** `scalaTestVersions['2.13']`, 2.13
   `scalaVersion` set to the patch DBR 16.4 LTS ships (recorded in `gradle-spark3.5.properties`); `-Ymacro-annotations`
   replaces macro-paradise in `gradle/scala.gradle` for 2.13 (`scoring`'s `generateApi` builds `api-generation`, so it
@@ -177,7 +179,8 @@ need nothing from Phase 1 and may run in parallel with it (`tk ready muhem3`); 2
 - **2.5 M1a: scoring on Azure Databricks.** 2.4 jar + wheel on DBR 16.4 LTS (Scala 2.13) through the 0.2 runner with the
   1.2 fixtures. **Milestone M1a.**
 - **2.1b Remove JDK-internal URL handlers.** `RestCommunication.resolveUrl` uses `sun.net.www.protocol.http(s).Handler`;
-  on JDK 17 (DBR 16.4) the internal backend fails without `--add-exports` (found by 0.3a).
+  on JDK 17 (DBR 16.4) the internal backend fails without `--add-exports` (found by 0.3a). Verify includes
+  `:sparkling-water-core:test` on JDK 17 matching the JDK 11 baseline (moved from 2.1a).
 - **2.6 Spark 3.5 / Scala 2.13: `extensions`, `core`.** Verify: `:sparkling-water-core:test` with the 2.3 flags.
 - **2.7 Spark 3.5 / Scala 2.13: `ml`, `examples`, `py`/`r`, `package`, `assembly` (`_2.13` artifact names).**
   Verify: `./gradlew test -Pspark=3.5 -PscalaVersion=2.13.<dbr>`.
