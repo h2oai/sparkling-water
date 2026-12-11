@@ -46,6 +46,13 @@ tasks.withType(ScalaCompile) {
     ]
 }
 
+// Opt-in per module: main Scala sources must compile without warnings, so 2.13 deprecations show up as errors.
+ext.failOnScalaWarnings = {
+    tasks.named('compileScala') {
+        scalaCompileOptions.additionalParameters += ["-deprecation", "-unchecked", "-Xfatal-warnings"]
+    }
+}
+
 java {
     disableAutoTargetJvm()
     sourceCompatibility = JavaVersion.valueOf("VERSION_${minSupportedJavaVersion.replace(".", "_")}")

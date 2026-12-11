@@ -113,9 +113,10 @@ Scoring lane first (1.1–1.12), then training-only removals and ports (1.13–1
 - **1.8a Runner-less suites.** `JSONDataFrameSerializerTestSuite` (`utils`) gets its `@RunWith(JUnitRunner)` and runs;
   `DataExchangeTestSuite` (`core`) stays off until 2.7a.
 - **1.9 Collections compat: `utils`, `extensions`, `scoring` main sources.** Add `scala-collection-compat`;
-  `JavaConverters` → `scala.jdk.CollectionConverters`; procedure syntax, `WrappedArray`/`Traversable`/`Stream`.
-  Verify: `compileScala` of the three modules with `-Xfatal-warnings` (pre-existing unrelated warnings are fixed or
-  excluded in the same PR), then their tests.
+  `JavaConverters` → `scala.jdk.CollectionConverters`; procedure syntax, `WrappedArray`/`Traversable`/`Stream`;
+  explicit `.toSeq` where 2.13 would copy an `Array` into an immutable `Seq`. `failOnScalaWarnings()` keeps the three
+  modules' main sources warning-free. Verify: `compileScala` of the three modules with `-Xfatal-warnings` (pre-existing
+  unrelated warnings are fixed or excluded in the same PR), then their tests; a 2.13 probe compile has no warnings.
 - **1.10 Code-generation templates 2.13-ready.** Apply 1.9's rules in `api-generation/.../scala/*Template.scala`;
   regenerate; diff of `src-gen` reviewed. Verify: `:sparkling-water-ml:generateApi :sparkling-water-scoring:generateApi build`.
 - **1.11 Fix unsafe params.** Store "needs JSON" params from the 1.3 audit as JSON/arrays via the Spark ML paramMap;
@@ -189,6 +190,8 @@ parallel with it (`tk ready muhem3`); 2.1 waits on 1.13–1.15 (no build file mi
 - **2.7a Re-enable `DataExchangeTestSuite`.** Off since 2020; with the runner back 82 of 462 Spark ↔ H2OFrame round
   trips fail (stale Boolean → byte cast in the expected frame, nullable Boolean/byte row counts, EOFs). Decide the
   per-type contract, then enable it.
+- **2.7b Long precision in the external backend.** `ChunkAutoBufferReader` writes longs through
+  `NewChunk.addNum(double)`, so values above 2^53 are rounded; test the round trip, then use `addNum(long, 0)`.
 - **2.8 M1b: training on Azure Databricks.** Full `_2.13` assembly + wheel, `ci/databricksTests`, 1.3 fixtures load.
   Output: update `design/databricks-baseline-2026-11.md`. **Milestone M1.**
 

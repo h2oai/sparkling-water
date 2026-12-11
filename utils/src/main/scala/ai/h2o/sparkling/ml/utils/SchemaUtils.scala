@@ -72,7 +72,7 @@ object SchemaUtils {
         case BinaryType => fillBinary(qualifiedName, ByteType, flatSchemaIndexes, buffer, data)
         case m: MapType => fillMap(qualifiedName, m.valueType, flatSchemaIndexes, buffer, data)
         case a: ArrayType => fillArray(qualifiedName, a.elementType, flatSchemaIndexes, buffer, data)
-        case s: StructType => fillStruct(qualifiedName, s.fields, flatSchemaIndexes, buffer, data)
+        case s: StructType => fillStruct(qualifiedName, s.fields.toSeq, flatSchemaIndexes, buffer, data)
         case _ => buffer(flatSchemaIndexes(qualifiedName)) = data
       }
     }
@@ -197,7 +197,9 @@ object SchemaUtils {
       result
   }
 
-  @transient private lazy val fieldPathOrdering = {
+  // Lexicographic order of paths, a prefix first (as Ordering.Iterable did); written out because the library name
+  // differs between Scala 2.12 (seqDerivedOrdering) and 2.13 (seqOrdering).
+  @transient private lazy val fieldPathOrdering: Ordering[Seq[Any]] = {
     val segmentOrdering = new Ordering[Any] {
       override def compare(x: Any, y: Any): Int = (x, y) match {
         case (a: Int, b: Int) => a.compareTo(b)
@@ -205,7 +207,13 @@ object SchemaUtils {
         case (a, b) => a.toString.compareTo(b.toString)
       }
     }
-    Ordering.Iterable(segmentOrdering)
+    new Ordering[Seq[Any]] {
+      override def compare(x: Seq[Any], y: Seq[Any]): Int = {
+        val firstDifference =
+          x.iterator.zip(y.iterator).map { case (a, b) => segmentOrdering.compare(a, b) }.find(_ != 0)
+        firstDifference.getOrElse(x.length.compare(y.length))
+      }
+    }
   }
 
   private def getQualifiedName(prefix: String, name: String): String = prefix + "." + name
@@ -226,7 +234,7 @@ object SchemaUtils {
         case ArrayType(elementType, containsNull) =>
           flattenArrayType(qualifiedName, elementType, containsNull || nullable, metadata, data, path).toList
         case StructType(fields) =>
-          flattenStructType(qualifiedName, nullable, metadata, fields, data, path).toList
+          flattenStructType(qualifiedName, nullable, metadata, fields.toSeq, data, path).toList
         case dt =>
           FieldWithOrder(StructField(qualifiedName, dt, nullable, metadata), path.reverse) :: Nil
       }
@@ -235,7 +243,7 @@ object SchemaUtils {
     }
   }
 
-  case class FieldWithOrder(field: StructField, order: Iterable[Any])
+  case class FieldWithOrder(field: StructField, order: Seq[Any])
 
   private def flattenBinaryType(
       qualifiedName: String,
@@ -369,7 +377,7 @@ object SchemaUtils {
           case _ => Seq(field)
         }
     }
-    expandedSchema
+    expandedSchema.toSeq
   }
 
   private def fieldSizeFromMetadata(field: StructField): Option[Int] = {
@@ -424,7 +432,7 @@ object SchemaUtils {
           case _: mllib.linalg.VectorUDT => Some(idx)
           case _ => None
         }
-    }
+    }.toSeq
   }
 
   private def collectSimpleLikeTypes(flatSchema: StructType): Seq[Int] = {
@@ -444,7 +452,7 @@ object SchemaUtils {
           case DateType => Some(idx)
           case _ => None
         }
-    }
+    }.toSeq
   }
 
   /**

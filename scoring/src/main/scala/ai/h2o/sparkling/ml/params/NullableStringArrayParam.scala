@@ -21,7 +21,7 @@ import org.json4s.JsonAST.JArray
 import org.json4s.jackson.JsonMethods.{compact, parse, render}
 import org.json4s.{JNull, JString}
 
-import scala.collection.JavaConverters._
+import scala.jdk.CollectionConverters._
 
 class NullableStringArrayParam(parent: Params, name: String, doc: String, isValid: Array[String] => Boolean)
   extends Param[Array[String]](parent, name, doc, isValid) {

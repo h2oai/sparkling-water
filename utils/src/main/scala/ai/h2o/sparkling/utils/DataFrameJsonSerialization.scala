@@ -38,8 +38,7 @@ object DataFrameJsonSerialization {
         null
       case JObject(fields) =>
         val fieldsMap = fields.toMap[String, JValue]
-        val serializerClassName = fieldsMap("serializer").asInstanceOf[JString].values
-        val serializer = Class.forName(serializerClassName).newInstance().asInstanceOf[DataFrameSerializer]
+        val serializer = instantiateSerializer(fieldsMap)
         val serializedValue = fieldsMap("value")
         serializer.deserialize(serializedValue)
       case JString(data) =>
@@ -56,6 +55,9 @@ object DataFrameJsonSerialization {
     }
   }
 
+  private def instantiateSerializer(fieldsMap: Map[String, JValue]): DataFrameSerializer =
+    DataFrameSerializer.forClassName(fieldsMap("serializer").asInstanceOf[JString].values)
+
   def decodeDataFrames(json: String): Array[DataFrame] = {
     parse(json) match {
       case JNull =>
@@ -63,8 +65,7 @@ object DataFrameJsonSerialization {
       case JObject(fields) =>
         val fieldsMap = fields.toMap[String, JValue]
 
-        val serializerClassName = fieldsMap("serializer").asInstanceOf[JString].values
-        val serializer = Class.forName(serializerClassName).newInstance().asInstanceOf[DataFrameSerializer]
+        val serializer = instantiateSerializer(fieldsMap)
 
         val serializedDataFrames = fieldsMap("dataframes")
         serializedDataFrames.children.map {

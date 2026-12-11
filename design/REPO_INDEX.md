@@ -31,9 +31,13 @@ All driver-to-H2O communication goes over REST (`RestCommunication`), not a shar
 - `gradle.properties`: `spark=3.5` (default target), `supportedSparkVersions=3.5`, H2O version,
   `pythonEnvironments`, `jettyVersion`, `mojoPipelineVersion`.
 - `gradle-spark<X.Y>.properties`: per-Spark overrides (`sparkVersion`, `scalaVersion`, `minSupportedJavaVersion`,
-  `fabricK8sClientVersion`, `supportedPythonVersions`, `databricksVersion`, EMR version).
+  `fabricK8sClientVersion`, `supportedPythonVersions`, `databricksVersion`, EMR version, `scalaCollectionCompatVersion`
+  = the version Spark ships; `utils` exports it, `assembly-extensions` bundles it for the H2O side, `assembly` and
+  `assembly-scoring` exclude it).
 - `gradle/*.gradle` shared scripts:
   - `scala.gradle` – scala plugin, forced Scala version, macro paradise plugin (<2.13), scalac flags,
+    `failOnScalaWarnings()` (module opt-in: main sources compile with `-deprecation -unchecked -Xfatal-warnings`;
+    on in `utils`, `extensions`, `scoring`),
     `testJar`/`sourcesJar`/`scaladocJar`, `testArchives` configuration, spotless (scalafmt + google-java-format),
     `checkScalaTestEnv` (requires `H2O_DRIVER_JAR` for external-backend tests).
   - `spark.gradle` – `SPARK_HOME` detection, `sparkHome`/`sparkMaster`, `checkSparkVersion`.

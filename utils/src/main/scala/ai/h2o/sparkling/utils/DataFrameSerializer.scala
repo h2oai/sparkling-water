@@ -28,4 +28,8 @@ trait DataFrameSerializer {
 
 object DataFrameSerializer {
   def default = new JSONDataFrameSerializer()
+
+  /** Creates the serializer named by a class name, through its public no-argument constructor. */
+  def forClassName(className: String): DataFrameSerializer =
+    Class.forName(className).getDeclaredConstructor().newInstance().asInstanceOf[DataFrameSerializer]
 }

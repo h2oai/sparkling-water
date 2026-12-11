@@ -2,6 +2,8 @@ description = "Sparkling Water MOJO scoring package"
 
 apply from: "$rootDir/gradle/utils.gradle"
 
+failOnScalaWarnings()
+
 sourceSets {
   main {
     scala {

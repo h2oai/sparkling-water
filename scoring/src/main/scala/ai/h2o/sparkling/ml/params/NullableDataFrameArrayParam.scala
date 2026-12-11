@@ -20,7 +20,7 @@ import ai.h2o.sparkling.utils.DataFrameSerializationWrappers._
 import ai.h2o.sparkling.utils.{DataFrameJsonSerialization, DataFrameSerializer}
 import org.apache.spark.ml.param.{Param, ParamPair}
 import org.apache.spark.sql.DataFrame
-import scala.collection.JavaConverters._
+import scala.jdk.CollectionConverters._
 
 class NullableDataFrameArrayParam(
     parent: HasDataFrameSerializer,
@@ -37,8 +37,7 @@ class NullableDataFrameArrayParam(
   }
 
   override def jsonEncode(dataFrames: DataFrameArraySerializationWrapper): String = {
-    val serializerClassName = parent.getDataFrameSerializer()
-    val serializer = Class.forName(serializerClassName).newInstance().asInstanceOf[DataFrameSerializer]
+    val serializer = DataFrameSerializer.forClassName(parent.getDataFrameSerializer())
     DataFrameJsonSerialization.encodeDataFrames(dataFrames, serializer)
   }
 

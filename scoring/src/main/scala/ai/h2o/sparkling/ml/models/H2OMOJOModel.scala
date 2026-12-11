@@ -42,7 +42,7 @@ import org.apache.spark.sql.types._
 import ai.h2o.sparkling.utils.DataFrameSerializationWrappers._
 
 import java.lang.System.lineSeparator
-import scala.collection.JavaConverters._
+import scala.jdk.CollectionConverters._
 import scala.collection.immutable.ListMap
 import scala.reflect.ClassTag
 
@@ -232,7 +232,7 @@ abstract class H2OMOJOModel
       for (i <- 0 until crossValidationModels.length) {
         result(i) = crossValidationModels(i).asInstanceOf[this.type]
       }
-      result
+      result.toSeq
     }
   }
 
@@ -392,7 +392,7 @@ abstract class H2OMOJOModel
     val summary = Option(getModelSummary())
     val fieldNames = summary.map(_.schema.fieldNames).getOrElse(Array.empty)
     val collectedSummary = summary.map(_.collect()).getOrElse(Array.empty)
-    val modelSummaryRowsAsMaps = collectedSummary.map(getRowValuesMapPreservingOrder(_, fieldNames))
+    val modelSummaryRowsAsMaps = collectedSummary.map(getRowValuesMapPreservingOrder(_, fieldNames.toSeq))
     val modelName = getClass.getSimpleName.replace("MOJOModel", "")
     s"""Model Details
        |===============

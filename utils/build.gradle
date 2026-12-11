@@ -3,6 +3,8 @@ description = "Utilities shared across Sparkling Water sub-modules. These utilit
 apply from: "$rootDir/gradle/sparkTest.gradle"
 apply from: "$rootDir/gradle/utils.gradle"
 
+failOnScalaWarnings()
+
 sourceSets {
   main {
     scala {
@@ -15,6 +17,7 @@ dependencies {
   compileOnly("org.apache.spark:spark-core_${scalaBaseVersion}:${sparkVersion}")
   compileOnly("org.apache.spark:spark-mllib_${scalaBaseVersion}:${sparkVersion}")
   compileOnly("org.scala-lang:scala-compiler:${scalaVersion}")
+  api("org.scala-lang.modules:scala-collection-compat_${scalaBaseVersion}:${scalaCollectionCompatVersion}")
   implementation("org.xerial.snappy:snappy-java:1.1.7")
 
   testImplementation("org.apache.spark:spark-core_${scalaBaseVersion}:${sparkVersion}")

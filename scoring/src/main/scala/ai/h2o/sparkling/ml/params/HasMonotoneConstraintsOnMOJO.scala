@@ -22,7 +22,7 @@ import hex.genmodel.MojoModel
 import hex.genmodel.attributes.parameters.KeyValue
 import org.apache.spark.expose.Logging
 
-import scala.collection.JavaConverters._
+import scala.jdk.CollectionConverters._
 
 trait HasMonotoneConstraintsOnMOJO extends ParameterConstructorMethods with SpecificMOJOParameters with Logging {
   private val monotoneConstraints = new NullableMapStringDoubleParam(

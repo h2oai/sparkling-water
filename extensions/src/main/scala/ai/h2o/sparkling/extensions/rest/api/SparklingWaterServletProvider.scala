@@ -18,7 +18,7 @@
 package ai.h2o.sparkling.extensions.rest.api
 
 import java.util
-import scala.collection.JavaConverters._
+import scala.jdk.CollectionConverters._
 import water.server.{ServletMeta, ServletProvider}
 
 class SparklingWaterServletProvider extends ServletProvider {
