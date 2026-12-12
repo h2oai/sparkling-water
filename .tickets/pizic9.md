@@ -1,6 +1,6 @@
 ---
 id: pizic9
-status: open
+status: closed
 type: chore
 effort: normal
 created: 2026-12-12T00:04:13Z
@@ -18,3 +18,7 @@ Verify (DAI licence present): `:sparkling-water-scoring:test` (69, incl. the `H2
 fixtures), `:sparkling-water-ml:test` = baseline, `:sparkling-water-py-scoring:testPython` where it runs.
 
 Done = the Verify condition holds; then tk note + tk close.
+
+## Note 2026-12-12T00:30:56Z
+
+mojoPipelineVersion 2.9.3. Jars are Java 8 bytecode (major 52). Transitive bumps bundled unshaded in assembly and assembly-scoring: commons-lang3 3.12.0->3.17.0, commons-text 1.10.0->1.13.1, commons-collections4 4.4->4.5.0, opencsv 5.7.1->5.11.2, beanutils 1.9.4->1.11.0, logging 1.2->1.3.5; before, lang3/text/collections4 equalled Spark 3.5's copies. On real Spark 3.5.9 (spark-shell --jars assembly-scoring) Spark's commons-lang3 3.12.0 wins and MOJO2 2.9.3 scores prostate (380 rows), Shapley with contributions (15) and multi-output (10) pipelines like 2.8.1. No public MOJO2 changelog found. Verify JDK 11 with DAI licence: scoring 69/69, ml 338 (7 XGBoost) = baseline. py-scoring testPython not run locally (yurra7).
