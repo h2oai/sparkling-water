@@ -71,6 +71,28 @@ Rules for every step:
   later (5.12); evidence in `design/jdk21-spike-2026-11.md`.
   Verify: `design/adr/ADR-001-*.md` merged and linked from this plan.
 
+## Release track – 3.46.0.12, then H2O-3 Secure 3.48.0.1
+
+Runs now, between 1.9 and 1.10: two releases from `mm/refactoring` (Spark 3.5, Scala 2.12) before the rest of Phase 1
+changes user-facing behaviour. Each release is cut on its own `rel-3.*` branch (the release plugin requires it), so
+its version commits and tag never land on `mm/refactoring`.
+
+- **R.1 MOJO2 runtime 2.9.3.** `mojoPipelineVersion` 2.8.1 → 2.9.3; check the jars still run on Java 8. Verify:
+  `scoring` (DAI licence), `ml` and `py-scoring` tests = baseline.
+- **R.2 H2O-3 3.46.0.12**, the last open-source line. `h2oBuild` 6 → 12; H2O Python wheel, R package and external
+  backend driver exist for it; `generateApi` diff reviewed. Verify: module tests = baseline, 1.2/1.3 fixtures load.
+- **R.3 Drop `pkg_resources` from the PySparkling initializer.** The initializer imports `pkg_resources`, which recent
+  setuptools removed, so released PySparkling fails at import (found by 0.2a). Use `importlib.metadata` in the
+  `py-scoring` initializer; remove the `setuptools<80` pin from `run_local.sh`. Verify: scoring `testPython`; `run_local.sh` green.
+- **R.4 Release 3.46.0.12-1 (Spark 3.5).** `version=3.46.0.12-1-SNAPSHOT`, changelog (Spark 2.3–3.4 dropped,
+  ADR-002), branch `rel-3.46.0.12`, `ci/Jenkinsfile-release` with `releaseFor=3.5` after a dry run without publishing.
+  Verify: published artifacts; the 0.2 scoring runner and the 0.2c Databricks check pass on them.
+- **R.5 ADR-006 H2O-3 Secure 3.48.0.1.** Coordinates and repository, credentials, licensing and allowed publish
+  channels, Python/R client sources, certified Java versions; supersedes ADR-001 decisions 1 and 5 and step 5.12.
+- **R.6 H2O-3 Secure 3.48.0.1.** Dependency swap per ADR-006. Verify: as R.2 on Secure, plus the 0.3 Databricks
+  training suite on DBR 16.4 LTS.
+- **R.7 Release 3.48.0.1-1 (Spark 3.5).** As R.4 on branch `rel-3.48`, only on the channels ADR-006 allows.
+
 ## Phase 1 – Shrink the surface (Spark 3.5 / Scala 2.12; `./gradlew build` green after every step)
 
 Scoring lane first (1.1–1.12), then training-only removals and ports (1.13–1.18).
@@ -125,9 +147,6 @@ Scoring lane first (1.1–1.12), then training-only removals and ports (1.13–1
   and the `apiGeneration` configuration uses `assembly-scoring` (shadow) + `api-generation` (shadow) + spark-repl, with no
   reference to `:sparkling-water-assembly`, so the scoring wheel never compiles `core`/`ml`. Verify: generated `src-gen`
   byte-identical on 3.5; `:sparkling-water-py-scoring:testPython`.
-- **1.12a Drop `pkg_resources` from the PySparkling initializer.** The initializer imports `pkg_resources`, which recent
-  setuptools removed, so released PySparkling fails at import (found by 0.2a). Use `importlib.metadata` in the
-  `py-scoring` initializer; remove the `setuptools<80` pin from `run_local.sh`. Verify: scoring `testPython`; `run_local.sh` green.
 - **1.13 Remove the REPL module** (ADR-004). `settings.gradle`, the root project lists, `core`/`utils`/`assembly`/`dist`
   references, `H2OConf` interpreter options and defaults, `spark.ext.h2o.repl.*`, `spark.repl.class.outputDir` in
   `checkSparkConf`, delete `core/.../backend/api/scalainterpreter/*` and its tests (they import the repl) and its
@@ -289,9 +308,9 @@ blocking), then training lane (3.8–3.16, does not block scoring).
 - **5.11 Research: elastic H2O (placeholder).** Whether newer Spark (decommissioning, dynamic allocation, stage-level
   scheduling) or Databricks autoscaling controls let the internal backend follow a changing cluster, which 0.3b showed
   it cannot; reuse the `SUITE=autoscale` probe. Outcome: keep fixed-size clusters, or follow-up tickets.
-- **5.12 Move to H2O-3 Secure** (ADR-001). Swap the H2O-3 dependency behind `h2oMajorVersion`/`h2oBuild`; drop
-  `-allow_unsupported_java` if Secure certifies Java 21; coordinates, licensing and release process. Verify: 4.5 suites
-  and the Databricks training suite on the Secure build.
+- **5.12 H2O-3 Secure and Java 21** (ADR-001, ADR-006). The move to Secure itself is R.5–R.7; what is left here is
+  dropping `-allow_unsupported_java` if Secure certifies Java 21. Verify: 4.5 suites and the Databricks training suite
+  on the Secure build.
 
 ## Done when
 

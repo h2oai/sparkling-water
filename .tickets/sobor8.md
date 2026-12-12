@@ -24,7 +24,6 @@ children:
   - yurra7
   - sikis4
   - muhih5
-  - rigub9
   - oluye9
   - yutud2
   - gunwe5
