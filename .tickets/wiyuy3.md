@@ -5,6 +5,7 @@ type: feature
 effort: normal
 children:
   - pizic9
+  - memip3
   - welpu2
   - rigub9
   - novup7
