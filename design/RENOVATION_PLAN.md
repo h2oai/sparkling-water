@@ -71,7 +71,7 @@ Rules for every step:
   later (5.12); evidence in `design/jdk21-spike-2026-11.md`.
   Verify: `design/adr/ADR-001-*.md` merged and linked from this plan.
 
-## Release track – 3.46.0.12, then H2O-3 Secure 3.48.0.1
+## Release track – 3.46.0.11, then H2O-3 Secure 3.48.0.1
 
 Runs now, between 1.9 and 1.10: two releases from `mm/refactoring` (Spark 3.5, Scala 2.12) before the rest of Phase 1
 changes user-facing behaviour. Each release is cut on its own `rel-3.*` branch (the release plugin requires it), so
@@ -79,13 +79,14 @@ its version commits and tag never land on `mm/refactoring`.
 
 - **R.1 MOJO2 runtime 2.9.3.** `mojoPipelineVersion` 2.8.1 → 2.9.3; check the jars still run on Java 8. Verify:
   `scoring` (DAI licence), `ml` and `py-scoring` tests = baseline.
-- **R.2 H2O-3 3.46.0.12**, the last open-source line. `h2oBuild` 6 → 12; H2O Python wheel, R package and external
-  backend driver exist for it; `generateApi` diff reviewed. Verify: module tests = baseline, 1.2/1.3 fixtures load.
+- **R.2 H2O-3 3.46.0.11**, the last open-source build Sparkling Water can train with: 3.46.0.12 blocks MOJO and POJO
+  export without H2O-3 Secure (`water.EnterpriseGate`). `h2oBuild` 6 → 11; adds two experimental GLM parameters. Verify:
+  module tests = baseline, 1.2/1.3 fixtures load.
 - **R.3 Drop `pkg_resources` from the PySparkling initializer.** The initializer imports `pkg_resources`, which recent
   setuptools removed, so released PySparkling fails at import (found by 0.2a). Use `importlib.metadata` in the
   `py-scoring` initializer; remove the `setuptools<80` pin from `run_local.sh`. Verify: scoring `testPython`; `run_local.sh` green.
-- **R.4 Release 3.46.0.12-1 (Spark 3.5).** `version=3.46.0.12-1-SNAPSHOT`, changelog (Spark 2.3–3.4 dropped,
-  ADR-002), branch `rel-3.46.0.12`, `ci/Jenkinsfile-release` with `releaseFor=3.5` after a dry run without publishing.
+- **R.4 Release 3.46.0.11-1 (Spark 3.5).** `version=3.46.0.11-1-SNAPSHOT`, changelog (Spark 2.3–3.4 dropped,
+  ADR-002), branch `rel-3.46.0.11`, `ci/Jenkinsfile-release` with `releaseFor=3.5` after a dry run without publishing.
   Verify: published artifacts; the 0.2 scoring runner and the 0.2c Databricks check pass on them.
 - **R.5 ADR-006 H2O-3 Secure 3.48.0.1.** Coordinates and repository, credentials, licensing and allowed publish
   channels, Python/R client sources, certified Java versions; supersedes ADR-001 decisions 1 and 5 and step 5.12.
