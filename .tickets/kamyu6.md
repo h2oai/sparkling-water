@@ -16,3 +16,7 @@ Hub), the Python client and R package sources, supported Java versions (does Sec
 decision 2 still apply), and what becomes of step 5.12. Update ADR-001's status and the plan accordingly.
 
 Done = ADR-006 accepted; then tk note + tk close.
+
+## Note 2026-12-14T18:56:55Z
+
+2026-12-14: the Driverless AI licence does not unlock OSS H2O-3 3.46.0.12. EnterpriseGate.block() is called unconditionally from ModelsHandler.fetchMojo/exportMojo/fetchJavaCode; ModelMojoWriter/Model.toJava/mojo-pipeline writers use blockUnlessTestHarness (only H2O's water.runner.H2ORunner test class lifts it). No 3.46.0.12 jar reads a licence file or env var. With DRIVERLESS_AI_LICENSE_FILE set, ml H2OTargetEncoderBinomialTestSuite + H2OGLMTestSuite: 21 of 28 fail with 412. ADR-006 must state how H2O-3 Secure 3.48.0.1 is licensed/unlocked.
