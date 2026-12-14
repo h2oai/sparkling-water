@@ -58,7 +58,7 @@ flags (step 2.1a). Reference results: `design/baseline-2026-11.md`.
 
 ## Gotchas
 - Internal backend starts H2O inside Spark executors; external backend talks to a separate H2O cluster via REST.
-- H2O-3 is pinned to 3.46.0.6; newer lines move to H2O-3 Secure (see ADR-001 in the goal doc).
+- H2O-3 is pinned to 3.46.0.11 (3.46.0.12 open source blocks MOJO export); the next step is H2O-3 Secure 3.48.0.1 (release track R.5–R.7, ADR-001).
 - `AzureDatabricksUtils` only detects Azure Databricks; AWS/GCP Databricks are not detected yet.
 - Flow UI is not a priority and will get replace.
 - Current state of Flow UI is proxied through embedded Jetty 9 (javax servlet); Spark 4 needs jakarta (Jetty 11/12).
