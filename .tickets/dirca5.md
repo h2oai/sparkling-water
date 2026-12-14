@@ -5,7 +5,7 @@ type: bug
 effort: normal
 created: 2026-12-12T04:02:46Z
 ---
-# Flaky 'Too large frame' in local-cluster core suites (executor file fetch)
+# R.3a Flaky 'Too large frame' in local-cluster core suites (executor file fetch)
 
 `ConfigurationPropertiesTestSuite_HttpHeadersOnNode` and `_SetNotifyLocalViaNodeExtraProperties` (core, `local-cluster[1,1,1024]`) fail intermittently. The executor's `addFile` fetch from the driver dies with `IllegalArgumentException: Too large frame: <n>`, where `<n>` decodes to the first bytes of the streamed file (hash-login conf, hdfs conf XML, or the `PK\x03\x04` zip header of a `--jars` jar): the client reads raw stream bytes as a frame header.
 

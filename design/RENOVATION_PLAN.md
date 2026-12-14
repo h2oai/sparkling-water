@@ -85,6 +85,8 @@ its version commits and tag never land on `mm/refactoring`.
 - **R.3 Drop `pkg_resources` from the PySparkling initializer.** The initializer imports `pkg_resources`, which recent
   setuptools removed, so released PySparkling fails at import (found by 0.2a). Use `importlib.metadata` in the
   `py-scoring` initializer; remove the `setuptools<80` pin from `run_local.sh`. Verify: scoring `testPython`; `run_local.sh` green.
+- **R.3a Fix the flaky `local-cluster` core suites.** Executor `addFile` fetches fail intermittently with "Too large
+  frame" (raw stream bytes read as a frame header), on 3.46.0.6 too. Find the root cause so the R.4 dry run runs green.
 - **R.4 Release 3.46.0.11-1 (Spark 3.5).** `version=3.46.0.11-1-SNAPSHOT`, changelog (Spark 2.3–3.4 dropped,
   ADR-002), branch `rel-3.46.0.11`, `ci/Jenkinsfile-release` with `releaseFor=3.5` after a dry run without publishing.
   Verify: published artifacts; the 0.2 scoring runner and the 0.2c Databricks check pass on them.
