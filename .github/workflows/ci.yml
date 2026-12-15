@@ -129,8 +129,9 @@ jobs:
 
       - name: Run tests
         run: |
+          export SPARK_HOME="$HOME/spark"
           read -ra tasks <<< "$TASKS"
-          ./gradlew --continue "${tasks[@]}" "-Pspark=${SPARK}" "-PsparkHome=${HOME}/spark" -PtestMojoPipeline=false
+          ./gradlew --continue "${tasks[@]}" "-Pspark=${SPARK}" -PtestMojoPipeline=false
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: failure()
