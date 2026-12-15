@@ -160,8 +160,9 @@ class Initializer(object):
         if zipfile.is_zipfile(packagePath):
             return Initializer.__extracted_jar_path(sc)
         else:
-            from pkg_resources import resource_filename
-            return os.path.abspath(resource_filename("sparkling_water", BackingJar.getName()))
+            return os.path.abspath(
+                os.path.join(packagePath, BackingJar.getRelativePath())
+            )
 
     @staticmethod
     def __get_logger(jvm):
@@ -193,11 +194,11 @@ class Initializer(object):
 
     @staticmethod
     def isRunningViaDBCConnect():
-        import pkg_resources as pkg
+        from importlib import metadata
         try:
-            pkg.get_distribution('databricks-connect')
+            metadata.distribution('databricks-connect')
             return True
-        except:
+        except metadata.PackageNotFoundError:
             return False
 
     @staticmethod
