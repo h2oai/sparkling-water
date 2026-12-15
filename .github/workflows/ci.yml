@@ -1,0 +1,194 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+# testMojoPipeline=false: those tests need a Driverless AI licence, which fork pull requests can't get.
+
+jobs:
+  versions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      spark: ${{ steps.read.outputs.spark }}
+      default_spark: ${{ steps.read.outputs.default_spark }}
+      default_spark_full: ${{ steps.read.outputs.default_spark_full }}
+      python: ${{ steps.read.outputs.python }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: read
+        run: |
+          prop() { sed -n "s/^$1=//p" "$2"; }
+          default=$(prop spark gradle.properties)
+          {
+            echo "spark=$(prop supportedSparkVersions gradle.properties | jq -Rc 'split(" ")')"
+            echo "default_spark=${default}"
+            echo "default_spark_full=$(prop sparkVersion "gradle-spark${default}.properties")"
+            echo "python=$(prop supportedPythonVersions "gradle-spark${default}.properties" | jq -Rc 'split(" ") | [first, last] | unique')"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build and lint (Spark ${{ matrix.spark }})
+    needs: versions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        spark: ${{ fromJSON(needs.versions.outputs.spark) }}
+    env:
+      SPARK: ${{ matrix.spark }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "8"
+          cache: gradle
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.8"
+
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2
+        with:
+          use-public-rspm: true
+
+      - run: ./gradlew build -x check spotlessCheck "-Pspark=${SPARK}" -PtestMojoPipeline=false
+
+  unit-tests:
+    name: Unit tests (${{ matrix.suite.name }})
+    needs: versions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - name: core
+            tasks: ":sparkling-water-core:test"
+          - name: ml
+            tasks: ":sparkling-water-ml:test"
+          - name: other
+            tasks: >-
+              test -x :sparkling-water-core:test -x :sparkling-water-ml:test
+              -x :sparkling-water-r:test -x :sparkling-water-py:test
+              -x :sparkling-water-py-scoring:test
+    env:
+      SPARK: ${{ needs.versions.outputs.default_spark }}
+      SPARK_FULL: ${{ needs.versions.outputs.default_spark_full }}
+      TASKS: ${{ matrix.suite.tasks }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "8"
+          cache: gradle
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.8"
+
+      - id: spark-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/spark
+          key: spark-${{ needs.versions.outputs.default_spark_full }}-bin-hadoop3
+
+      - name: Download Spark
+        if: steps.spark-cache.outputs.cache-hit != 'true'
+        run: |
+          file="spark-${SPARK_FULL}-bin-hadoop3.tgz"
+          url="https://archive.apache.org/dist/spark/spark-${SPARK_FULL}/${file}"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 5 --retry-all-errors -O "$url"
+          curl -fsSL --retry 5 --retry-all-errors "${url}.sha512" | sha512sum -c -
+          mkdir -p ~/spark
+          tar xzf "$file" -C ~/spark --strip-components 1
+
+      - name: Run tests
+        run: |
+          read -ra tasks <<< "$TASKS"
+          ./gradlew --continue "${tasks[@]}" "-Pspark=${SPARK}" "-PsparkHome=${HOME}/spark" -PtestMojoPipeline=false
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: failure()
+        with:
+          name: unit-tests-${{ matrix.suite.name }}
+          path: |
+            **/build/reports/tests/
+            **/build/test-results/
+          retention-days: 7
+
+  python-tests:
+    name: Python tests (${{ matrix.project }}, ${{ matrix.python }})
+    needs: versions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [py, py-scoring]
+        python: ${{ fromJSON(needs.versions.outputs.python) }}
+    env:
+      SPARK: ${{ needs.versions.outputs.default_spark }}
+      PROJECT: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "8"
+          cache: gradle
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      - run: ./gradlew ":sparkling-water-${PROJECT}:test" "-Pspark=${SPARK}" -PtestMojoPipeline=false
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: failure()
+        with:
+          name: python-tests-${{ matrix.project }}-${{ matrix.python }}
+          path: |
+            **/build/*tests.log
+            **/*py.out.txt
+          retention-days: 7
+
+  # The one check to require in branch protection.
+  ci-ok:
+    if: always()
+    needs: [versions, build, unit-tests, python-tests]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || exit 1; done

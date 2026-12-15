@@ -53,7 +53,7 @@ dependencies {
 
 test {
   if (project.property("testMojoPipeline") != "true") {
-    exclude 'ai/h2o/sparkling/ml/models/H2OMOJOPipelineModelTest.class'
+    exclude 'ai/h2o/sparkling/ml/models/H2OMOJOPipelineModelTestSuite.class'
   }
 }
 
