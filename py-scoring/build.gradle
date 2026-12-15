@@ -126,7 +126,7 @@ def copyPySetup() {
 //
 // Make PySparkling distribution zip package
 //
-task distPython(type: Zip, dependsOn: ':sparkling-water-assembly:shadowJar') {
+task distPython(type: Zip, dependsOn: [':sparkling-water-assembly:shadowJar', ':sparkling-water-assembly-scoring:shadowJar']) {
 
   doFirst {
     copyPySetup()
