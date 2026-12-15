@@ -105,7 +105,7 @@ jobs:
   python:
     name: Python (${{ matrix.backend }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
@@ -143,10 +143,16 @@ jobs:
         if: matrix.backend == 'external'
         uses: ./.github/actions/setup-hadoop
 
-      - name: Run PySparkling and PySparkling Scoring tests
+      - name: Run PySparkling and PySparkling Scoring unit tests
         env:
           PYTHON_VERSIONS: ${{ steps.python.outputs.versions }}
         run: bash .github/scripts/python_tests.sh unit
+
+      - name: Run Python integration tests on the newest Python
+        if: ${{ !cancelled() }}
+        env:
+          PYTHON_VERSIONS: ${{ steps.python.outputs.versions }}
+        run: bash .github/scripts/python_tests.sh integration
 
       - name: Summarise test results
         if: ${{ !cancelled() }}
@@ -157,7 +163,8 @@ jobs:
           for version in $PYTHON_VERSIONS; do
             rows+=("Python $version unit tests=test-results/python-$version-unit/*.xml")
           done
-          python3 .github/scripts/test_summary.py "Spark $SPARK, $BACKEND backend" "${rows[@]}"
+          python3 .github/scripts/test_summary.py "Spark $SPARK, $BACKEND backend" "${rows[@]}" \
+            'Python integration tests=test-results/python-*-integration/*.xml'
 
       - name: Upload test reports and logs
         if: failure()
@@ -167,8 +174,8 @@ jobs:
           path: *reports
           retention-days: 14
 
-  integration:
-    name: Integration (${{ matrix.backend }})
+  scala-integration:
+    name: Scala integration (${{ matrix.backend }})
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
@@ -183,17 +190,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Choose the newest supported Python
-        id: python
-        run: |
-          versions=$(sed -n 's/^supportedPythonVersions=//p' "gradle-spark$SPARK.properties")
-          echo "versions=${versions##* }" | tee -a "$GITHUB_OUTPUT"
-
       - name: Set up build tools
         uses: ./.github/actions/setup-build
         with:
           spark-version: ${{ inputs.spark }}
-          python-versions: ${{ steps.python.outputs.versions }}
 
       - name: Set up Spark
         uses: ./.github/actions/setup-spark
@@ -207,23 +207,16 @@ jobs:
       - name: Run Scala integration tests
         run: ./gradlew --continue integTest -x :sparkling-water-py:integTest "-Pspark=$SPARK" "-PbackendMode=$BACKEND"
 
-      - name: Run Python integration tests
-        if: ${{ !cancelled() }}
-        env:
-          PYTHON_VERSIONS: ${{ steps.python.outputs.versions }}
-        run: bash .github/scripts/python_tests.sh integration
-
       - name: Summarise test results
         if: ${{ !cancelled() }}
         run: |
           python3 .github/scripts/test_summary.py "Spark $SPARK, $BACKEND backend" \
-            'Scala integration tests=*/build/test-results/integTest/*.xml' \
-            'Python integration tests=test-results/python-*-integration/*.xml'
+            'Scala integration tests=*/build/test-results/integTest/*.xml'
 
       - name: Upload test reports and logs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: integration-spark-${{ inputs.spark }}-${{ matrix.backend }}
+          name: scala-integration-spark-${{ inputs.spark }}-${{ matrix.backend }}
           path: *reports
           retention-days: 14

@@ -9,13 +9,13 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Set up R 4.4
+    - name: Set up R 4.3
       uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2
       with:
-        r-version: "4.4.1"
+        r-version: "4.3.3"
         use-public-rspm: true
 
-    # Snapshot with sparklyr 1.8.4, the last release that supports Spark 2.3.
+    # sparklyr 1.8.4 is the last release that supports Spark 2.3. It doesn't work with R 4.4.
     - name: Install R test packages
       if: inputs.packages == 'true'
       shell: bash

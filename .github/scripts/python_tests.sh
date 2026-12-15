@@ -31,8 +31,9 @@ if [ "$suite" = unit ]; then
     done
   done
 else
-  run "$PYTHON_VERSIONS" py integTestPython
-  [ "$BACKEND" = external ] && run "$PYTHON_VERSIONS" py integTestPythonExternal
+  newest=${PYTHON_VERSIONS##* }
+  run "$newest" py integTestPython
+  [ "$BACKEND" = external ] && run "$newest" py integTestPythonExternal
 fi
 
 exit "$failed"
