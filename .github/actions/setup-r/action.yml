@@ -1,0 +1,28 @@
+name: Set up R
+description: R and the packages the RSparkling tests use
+
+inputs:
+  packages:
+    description: Install the test packages as well as R
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Set up R 4.4
+      uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2
+      with:
+        r-version: "4.4.1"
+        use-public-rspm: true
+
+    # A dated snapshot, so a new sparklyr release can't drop an old Spark version under us.
+    - name: Install R test packages
+      if: inputs.packages == 'true'
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq libcurl4-openssl-dev libfribidi-dev libharfbuzz-dev libgit2-dev
+        Rscript -e 'options(repos = "https://packagemanager.posit.co/cran/__linux__/noble/2024-06-03", Ncpus = 4)' \
+          -e 'pkgs <- c("RCurl", "jsonlite", "testthat", "dbplyr", "sparklyr", "devtools")' \
+          -e 'install.packages(pkgs)' \
+          -e 'stopifnot(all(pkgs %in% rownames(installed.packages())))'

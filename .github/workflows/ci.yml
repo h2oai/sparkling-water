@@ -1,11 +1,23 @@
 name: CI
+run-name: >-
+  ${{ github.event_name == 'pull_request'
+  && format('PR #{0}: {1}', github.event.pull_request.number, github.event.pull_request.title)
+  || format('{0} ({1})', github.ref_name, github.event_name) }}
+
+# Replaces ci/Jenkinsfile. Every Spark version is built, then tested with the internal and the
+# external H2O backend.
 
 on:
   pull_request:
-    branches: [master]
   push:
-    branches: [master]
+    branches: [master, "rel-*"]
+  schedule:
+    - cron: "17 3 * * 1"
   workflow_dispatch:
+    inputs:
+      spark:
+        description: Spark versions to test, separated by spaces. Leave empty for all.
+        default: ""
 
 permissions:
   contents: read
@@ -14,173 +26,387 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
-# testMojoPipeline=false: those tests need a Driverless AI licence, which fork pull requests can't get.
+defaults:
+  run:
+    shell: bash
+
+env:
+  # The MOJO pipeline tests need a Driverless AI licence. Fork pull requests never get the secret.
+  HAS_DAI_LICENSE: ${{ secrets.DRIVERLESS_AI_LICENSE_KEY != '' }}
 
 jobs:
-  versions:
+  matrix:
+    name: Read the test matrix
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      spark: ${{ steps.read.outputs.spark }}
-      default_spark: ${{ steps.read.outputs.default_spark }}
-      default_spark_full: ${{ steps.read.outputs.default_spark_full }}
-      python: ${{ steps.read.outputs.python }}
+      default_spark: ${{ steps.matrix.outputs.default_spark }}
+      spark: ${{ steps.matrix.outputs.spark }}
+      python: ${{ steps.matrix.outputs.python }}
+      integration: ${{ steps.matrix.outputs.integration }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
-      - id: read
-        run: |
-          prop() { sed -n "s/^$1=//p" "$2"; }
-          default=$(prop spark gradle.properties)
-          {
-            echo "spark=$(prop supportedSparkVersions gradle.properties | jq -Rc 'split(" ")')"
-            echo "default_spark=${default}"
-            echo "default_spark_full=$(prop sparkVersion "gradle-spark${default}.properties")"
-            echo "python=$(prop supportedPythonVersions "gradle-spark${default}.properties" | jq -Rc 'split(" ") | [first, last] | unique')"
-          } >> "$GITHUB_OUTPUT"
+      - name: Read Spark and Python versions from the Gradle properties
+        id: matrix
+        env:
+          SPARK_INPUT: ${{ inputs.spark }}
+        run: python3 .github/scripts/ci_matrix.py
+
+      - name: Report skipped licence tests
+        if: env.HAS_DAI_LICENSE != 'true'
+        run: echo "::notice::DRIVERLESS_AI_LICENSE_KEY isn't available, so the MOJO pipeline tests are skipped."
 
   build:
     name: Build and lint (Spark ${{ matrix.spark }})
-    needs: versions
+    needs: matrix
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        spark: ${{ fromJSON(needs.versions.outputs.spark) }}
+        spark: ${{ fromJSON(needs.matrix.outputs.spark) }}
     env:
       SPARK: ${{ matrix.spark }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+      - name: Validate the Gradle wrapper
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb  # v6.5.0
+
+      - name: Set up build tools
+        id: setup
+        uses: ./.github/actions/setup-build
         with:
-          distribution: temurin
-          java-version: "8"
-          cache: gradle
+          spark-version: ${{ matrix.spark }}
 
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+      - name: Set up R
+        uses: ./.github/actions/setup-r
+
+      - name: Set up Spark
+        uses: ./.github/actions/setup-spark
         with:
-          python-version: "3.8"
+          spark-version: ${{ matrix.spark }}
 
-      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2
+      - name: Build all modules, check formatting and dependency licences
+        run: ./gradlew build -x check spotlessCheck "-Pspark=$SPARK"
+
+      - name: Download test dependencies
+        if: steps.setup.outputs.gradle-cache-hit != 'true'
+        run: ./gradlew resolveDependencies "-Pspark=$SPARK"
+
+      - name: Save Gradle dependencies
+        if: steps.setup.outputs.gradle-cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
-          use-public-rspm: true
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: ${{ steps.setup.outputs.gradle-cache-key }}
 
-      - run: ./gradlew build -x check spotlessCheck "-Pspark=${SPARK}" -PtestMojoPipeline=false
+      - name: Upload the dependency licence report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: dependency-licences-spark-${{ matrix.spark }}
+          path: assembly/build/reports/dependency-license/
+          retention-days: 30
 
-  unit-tests:
-    name: Unit tests (${{ matrix.suite.name }})
-    needs: versions
+  hadoop:
+    name: Download Hadoop and the H2O driver
+    needs: matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up build tools
+        uses: ./.github/actions/setup-build
+        with:
+          spark-version: ${{ needs.matrix.outputs.default_spark }}
+
+      - name: Fill the Hadoop caches
+        uses: ./.github/actions/setup-hadoop
+        with:
+          start: "false"
+
+  scala-tests:
+    name: Scala tests, ${{ matrix.suite.name }} (Spark ${{ matrix.spark }}, ${{ matrix.backend }})
+    needs: [matrix, build, hadoop]
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
+        spark: ${{ fromJSON(needs.matrix.outputs.spark) }}
+        backend: [internal, external]
         suite:
           - name: core
             tasks: ":sparkling-water-core:test"
           - name: ml
             tasks: ":sparkling-water-ml:test"
-          - name: other
+          - name: other modules
             tasks: >-
               test -x :sparkling-water-core:test -x :sparkling-water-ml:test
               -x :sparkling-water-r:test -x :sparkling-water-py:test
               -x :sparkling-water-py-scoring:test
     env:
-      SPARK: ${{ needs.versions.outputs.default_spark }}
-      SPARK_FULL: ${{ needs.versions.outputs.default_spark_full }}
-      TASKS: ${{ matrix.suite.tasks }}
+      SPARK: ${{ matrix.spark }}
+      BACKEND: ${{ matrix.backend }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+      - name: Set up build tools
+        uses: ./.github/actions/setup-build
         with:
-          distribution: temurin
-          java-version: "8"
-          cache: gradle
+          spark-version: ${{ matrix.spark }}
 
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+      - name: Set up Spark
+        uses: ./.github/actions/setup-spark
         with:
-          python-version: "3.8"
+          spark-version: ${{ matrix.spark }}
 
-      - id: spark-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: ~/spark
-          key: spark-${{ needs.versions.outputs.default_spark_full }}-bin-hadoop3
+      - name: Set up Hadoop
+        if: matrix.backend == 'external'
+        uses: ./.github/actions/setup-hadoop
 
-      - name: Download Spark
-        if: steps.spark-cache.outputs.cache-hit != 'true'
+      - name: Run Scala unit tests
+        env:
+          TASKS: ${{ matrix.suite.tasks }}
+          DRIVERLESS_AI_LICENSE_KEY: ${{ secrets.DRIVERLESS_AI_LICENSE_KEY }}
         run: |
-          file="spark-${SPARK_FULL}-bin-hadoop3.tgz"
-          url="https://archive.apache.org/dist/spark/spark-${SPARK_FULL}/${file}"
-          cd "$RUNNER_TEMP"
-          curl -fsSL --retry 5 --retry-all-errors -O "$url"
-          curl -fsSL --retry 5 --retry-all-errors "${url}.sha512" | sha512sum -c -
-          mkdir -p ~/spark
-          tar xzf "$file" -C ~/spark --strip-components 1
-
-      - name: Run tests
-        run: |
-          export SPARK_HOME="$HOME/spark"
           read -ra tasks <<< "$TASKS"
-          ./gradlew --continue "${tasks[@]}" "-Pspark=${SPARK}" -PtestMojoPipeline=false
+          ./gradlew --continue "${tasks[@]}" "-Pspark=$SPARK" "-PbackendMode=$BACKEND" "-PtestMojoPipeline=$HAS_DAI_LICENSE"
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+      - name: Summarise test results
+        if: ${{ !cancelled() }}
+        env:
+          TITLE: Scala tests, ${{ matrix.suite.name }} (Spark ${{ matrix.spark }}, ${{ matrix.backend }})
+        run: python3 .github/scripts/test_summary.py "$TITLE" '*/build/test-results/test/*.xml'
+
+      - name: Upload test reports and logs
         if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: unit-tests-${{ matrix.suite.name }}
+          name: scala-${{ matrix.suite.name }}-spark-${{ matrix.spark }}-${{ matrix.backend }}
           path: |
-            **/build/reports/tests/
-            **/build/test-results/
-          retention-days: 7
+            */build/reports/tests/
+            */build/test-results/
+            */build/h2ologs*/
+            ~/hadoop/logs/
+          retention-days: 14
 
   python-tests:
-    name: Python tests (${{ matrix.project }}, ${{ matrix.python }})
-    needs: versions
+    name: Python ${{ matrix.python }} tests (Spark ${{ matrix.spark }}, ${{ matrix.backend }})
+    needs: [matrix, build, hadoop]
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        project: [py, py-scoring]
-        python: ${{ fromJSON(needs.versions.outputs.python) }}
+        include: ${{ fromJSON(needs.matrix.outputs.python) }}
     env:
-      SPARK: ${{ needs.versions.outputs.default_spark }}
-      PROJECT: ${{ matrix.project }}
+      SPARK: ${{ matrix.spark }}
+      BACKEND: ${{ matrix.backend }}
+      DRIVERLESS_AI_LICENSE_KEY: ${{ secrets.DRIVERLESS_AI_LICENSE_KEY }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+      - name: Set up build tools
+        uses: ./.github/actions/setup-build
         with:
-          distribution: temurin
-          java-version: "8"
-          cache: gradle
-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
+          spark-version: ${{ matrix.spark }}
           python-version: ${{ matrix.python }}
 
-      - run: ./gradlew ":sparkling-water-${PROJECT}:test" "-Pspark=${SPARK}" -PtestMojoPipeline=false
+      - name: Set up Hadoop
+        if: matrix.backend == 'external'
+        uses: ./.github/actions/setup-hadoop
+
+      - name: Run PySparkling tests
+        run: bash .github/scripts/run_pytest.sh py testPython
+
+      - name: Run PySparkling Scoring tests
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/run_pytest.sh py-scoring testPython
+
+      - name: Run PySparkling MOJO pipeline tests
+        if: ${{ !cancelled() && env.HAS_DAI_LICENSE == 'true' }}
+        run: |
+          bash .github/scripts/run_pytest.sh py testPythonMojoPipeline
+          bash .github/scripts/run_pytest.sh py-scoring testPythonMojoPipeline
+
+      - name: Summarise test results
+        if: ${{ !cancelled() }}
+        env:
+          TITLE: Python ${{ matrix.python }} tests (Spark ${{ matrix.spark }}, ${{ matrix.backend }})
+        run: python3 .github/scripts/test_summary.py "$TITLE" 'pytest-results/*.xml'
+
+      - name: Upload test reports and logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: python-${{ matrix.python }}-spark-${{ matrix.spark }}-${{ matrix.backend }}
+          path: |
+            pytest-results/
+            */build/h2ologs*/
+            ~/hadoop/logs/
+          retention-days: 14
+
+  r-tests:
+    name: R tests (Spark ${{ matrix.spark }}, ${{ matrix.backend }})
+    needs: [matrix, build, hadoop]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        spark: ${{ fromJSON(needs.matrix.outputs.spark) }}
+        backend: [internal, external]
+    env:
+      SPARK: ${{ matrix.spark }}
+      BACKEND: ${{ matrix.backend }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up build tools
+        uses: ./.github/actions/setup-build
+        with:
+          spark-version: ${{ matrix.spark }}
+
+      - name: Set up R
+        uses: ./.github/actions/setup-r
+        with:
+          packages: "true"
+
+      - name: Set up Spark
+        uses: ./.github/actions/setup-spark
+        with:
+          spark-version: ${{ matrix.spark }}
+
+      - name: Set up Hadoop
+        if: matrix.backend == 'external'
+        uses: ./.github/actions/setup-hadoop
+
+      - name: Install the H2O and RSparkling packages
+        run: ./gradlew :sparkling-water-r:installH2ORPackage :sparkling-water-r:installRSparklingPackage "-Pspark=$SPARK"
+
+      - name: Run RSparkling tests
+        env:
+          DRIVERLESS_AI_LICENSE_KEY: ${{ secrets.DRIVERLESS_AI_LICENSE_KEY }}
+        run: |
+          [ "$HAS_DAI_LICENSE" = true ] || rm r/src/tests/testthat/testMojoPipeline.R
+          ./gradlew :sparkling-water-r:test "-Pspark=$SPARK" "-PbackendMode=$BACKEND" 2>&1 | tee r-tests.log
+
+      - name: Summarise test results
+        if: ${{ !cancelled() }}
+        env:
+          TITLE: R tests (Spark ${{ matrix.spark }}, ${{ matrix.backend }})
+        run: |
+          result=$(grep -oE '\[ FAIL [0-9]+ \| WARN [0-9]+ \| SKIP [0-9]+ \| PASS [0-9]+ \]' r-tests.log | tail -n 1)
+          printf '### %s\n\n%s\n' "$TITLE" "$result" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test reports and logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: r-spark-${{ matrix.spark }}-${{ matrix.backend }}
+          path: |
+            r-tests.log
+            ~/hadoop/logs/
+          retention-days: 14
+
+  integration-tests:
+    name: Integration tests (Spark ${{ matrix.spark }}, ${{ matrix.backend }})
+    needs: [matrix, build, hadoop]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.matrix.outputs.integration) }}
+    env:
+      SPARK: ${{ matrix.spark }}
+      BACKEND: ${{ matrix.backend }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up build tools
+        uses: ./.github/actions/setup-build
+        with:
+          spark-version: ${{ matrix.spark }}
+          python-version: ${{ matrix.python }}
+
+      - name: Set up Spark
+        uses: ./.github/actions/setup-spark
+        with:
+          spark-version: ${{ matrix.spark }}
+
+      - name: Set up Hadoop
+        if: matrix.backend == 'external'
+        uses: ./.github/actions/setup-hadoop
+
+      - name: Run Scala integration tests
+        run: ./gradlew --continue integTest -x :sparkling-water-py:integTest "-Pspark=$SPARK" "-PbackendMode=$BACKEND"
+
+      - name: Run Python ${{ matrix.python }} integration tests
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/run_pytest.sh py integTestPython
+
+      - name: Run Python ${{ matrix.python }} external backend tests
+        if: ${{ !cancelled() && matrix.backend == 'external' }}
+        run: bash .github/scripts/run_pytest.sh py integTestPythonExternal
+
+      - name: Summarise test results
+        if: ${{ !cancelled() }}
+        env:
+          TITLE: Integration tests (Spark ${{ matrix.spark }}, ${{ matrix.backend }})
+        run: python3 .github/scripts/test_summary.py "$TITLE" '*/build/test-results/integTest/*.xml' 'pytest-results/*.xml'
+
+      - name: Upload test reports and logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: integration-spark-${{ matrix.spark }}-${{ matrix.backend }}
+          path: |
+            */build/reports/tests/
+            */build/test-results/
+            */build/h2ologs*/
+            pytest-results/
+            ~/hadoop/logs/
+          retention-days: 14
 
   # The one check to require in branch protection.
-  ci-ok:
+  ci-passed:
+    name: CI passed
     if: always()
-    needs: [versions, build, unit-tests, python-tests]
+    needs: [matrix, build, hadoop, scala-tests, python-tests, r-tests, integration-tests]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+      - name: Check that every job succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          echo "$RESULTS"
-          for r in $RESULTS; do [ "$r" = success ] || exit 1; done
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          jq -e 'all(.[]; .result == "success")' <<< "$NEEDS"
