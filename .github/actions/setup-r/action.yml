@@ -15,14 +15,36 @@ runs:
         r-version: "4.3.3"
         use-public-rspm: true
 
-    # sparklyr 1.8.4 is the last release that supports Spark 2.3. It doesn't work with R 4.4.
-    - name: Install R test packages
+    - name: Install system libraries for the R packages
       if: inputs.packages == 'true'
       shell: bash
       run: |
         sudo apt-get update -qq
-        sudo apt-get install -y -qq libcurl4-openssl-dev libfribidi-dev libharfbuzz-dev libgit2-dev
-        Rscript -e 'options(repos = "https://packagemanager.posit.co/cran/__linux__/noble/2024-02-15", Ncpus = 4)' \
-          -e 'pkgs <- c("RCurl", "jsonlite", "testthat", "dbplyr", "sparklyr", "devtools")' \
-          -e 'install.packages(pkgs)' \
-          -e 'stopifnot(all(pkgs %in% rownames(installed.packages())))'
+        sudo apt-get install -y -qq libcurl4-openssl-dev libfontconfig1-dev libfribidi-dev libharfbuzz-dev libgit2-dev
+
+    - name: Restore R test packages
+      id: cache
+      if: inputs.packages == 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      with:
+        path: ${{ env.R_LIBS_USER }}
+        key: r-4.3.3-${{ hashFiles('.github/actions/setup-r/action.yml') }}
+
+    # sparklyr 1.8.4 is the last release that supports Spark 2.3. It doesn't work with R 4.4 or dbplyr 2.5.
+    - name: Install R test packages
+      if: inputs.packages == 'true' && steps.cache.outputs.cache-hit != 'true'
+      shell: Rscript {0}
+      run: |
+        snapshot <- function(date) paste0("https://packagemanager.posit.co/cran/__linux__/noble/", date)
+        options(Ncpus = 4)
+        install.packages(c("RCurl", "jsonlite", "testthat", "dbplyr", "sparklyr", "devtools"), repos = snapshot("2024-06-03"))
+        install.packages(c("dbplyr", "sparklyr"), repos = snapshot("2024-02-15"))
+        library(devtools)
+        stopifnot(packageVersion("sparklyr") == "1.8.4", packageVersion("dbplyr") == "2.4.0", requireNamespace("RCurl"))
+
+    - name: Save R test packages
+      if: inputs.packages == 'true' && steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      with:
+        path: ${{ env.R_LIBS_USER }}
+        key: ${{ steps.cache.outputs.cache-primary-key }}
