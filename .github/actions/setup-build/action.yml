@@ -5,8 +5,8 @@ inputs:
   spark-version:
     description: Spark major version, for example 3.5
     required: true
-  python-version:
-    description: Python version to put on PATH
+  python-versions:
+    description: Python versions to put on PATH, separated by spaces. The last one becomes "python".
     default: "3.8"
 
 outputs:
@@ -26,22 +26,37 @@ runs:
         distribution: temurin
         java-version: "8"
 
-    - name: Set up Python ${{ inputs.python-version }}
-      if: ${{ !contains(fromJSON('["3.6", "3.7"]'), inputs.python-version) }}
-      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-      with:
-        python-version: ${{ inputs.python-version }}
-
-    # setup-python has no 3.6 or 3.7 for this runner image.
-    - name: Set up Python ${{ inputs.python-version }} (conda-forge)
-      if: contains(fromJSON('["3.6", "3.7"]'), inputs.python-version)
+    - name: Choose where each Python comes from
+      id: python
       shell: bash
       env:
-        PYTHON_VERSION: ${{ inputs.python-version }}
+        VERSIONS: ${{ inputs.python-versions }}
       run: |
-        "$CONDA/bin/conda" create --yes --quiet --prefix "$RUNNER_TEMP/python" \
-          --override-channels --channel conda-forge "python=$PYTHON_VERSION" pip setuptools virtualenv
-        echo "$RUNNER_TEMP/python/bin" >> "$GITHUB_PATH"
+        # setup-python has no 3.6 or 3.7 for this runner image.
+        {
+          echo "conda=$(tr ' ' '\n' <<< "$VERSIONS" | grep -xE '3\.[67]' | xargs)"
+          echo "hosted<<EOF"
+          tr ' ' '\n' <<< "$VERSIONS" | grep -vxE '3\.[67]' || true
+          echo "EOF"
+        } | tee -a "$GITHUB_OUTPUT"
+
+    - name: Set up Python ${{ steps.python.outputs.conda }} (conda-forge)
+      if: steps.python.outputs.conda != ''
+      shell: bash
+      env:
+        VERSIONS: ${{ steps.python.outputs.conda }}
+      run: |
+        for version in $VERSIONS; do
+          "$CONDA/bin/conda" create --yes --quiet --prefix "$RUNNER_TEMP/python-$version" \
+            --override-channels --channel conda-forge "python=$version" pip setuptools virtualenv
+          echo "$RUNNER_TEMP/python-$version/bin" >> "$GITHUB_PATH"
+        done
+
+    - name: Set up Python (setup-python)
+      if: steps.python.outputs.hosted != ''
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+      with:
+        python-version: ${{ steps.python.outputs.hosted }}
 
     - name: Restore Gradle dependencies
       id: gradle

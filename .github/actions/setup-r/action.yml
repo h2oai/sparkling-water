@@ -15,14 +15,14 @@ runs:
         r-version: "4.4.1"
         use-public-rspm: true
 
-    # A dated snapshot, so a new sparklyr release can't drop an old Spark version under us.
+    # Snapshot with sparklyr 1.8.4, the last release that supports Spark 2.3.
     - name: Install R test packages
       if: inputs.packages == 'true'
       shell: bash
       run: |
         sudo apt-get update -qq
         sudo apt-get install -y -qq libcurl4-openssl-dev libfribidi-dev libharfbuzz-dev libgit2-dev
-        Rscript -e 'options(repos = "https://packagemanager.posit.co/cran/__linux__/noble/2024-06-03", Ncpus = 4)' \
+        Rscript -e 'options(repos = "https://packagemanager.posit.co/cran/__linux__/noble/2024-02-15", Ncpus = 4)' \
           -e 'pkgs <- c("RCurl", "jsonlite", "testthat", "dbplyr", "sparklyr", "devtools")' \
           -e 'install.packages(pkgs)' \
           -e 'stopifnot(all(pkgs %in% rownames(installed.packages())))'
