@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Find the newest published H2O build and decide what the nightly run does.
+# Find the published H2O build to test against and decide what the nightly run does.
 # Reads EVENT, H2O_BRANCH, SPARK_INPUT, PUBLISH_INPUT, HAS_S3 and HAS_DOCKER.
 set -euo pipefail
 
@@ -9,12 +9,14 @@ day_ago=$(date -d '25 hours ago' +%s)
 
 branch=${H2O_BRANCH:-$(prop testH2OBranch)}
 branch=${branch//\//-}
-build=$(curl -fsSL --retry 5 "$releases/$branch/latest")
+build=""
+[ -n "${H2O_BRANCH:-}" ] || build=$(prop testH2OBuild)
+[ -n "$build" ] || build=$(curl -fsSL --retry 5 "$releases/$branch/latest")
 version=$(curl -fsSL --retry 5 "$releases/$branch/$build/buildinfo.json" | jq -r .project_version)
 
 run=true
 if [ "$EVENT" = schedule ]; then
-  published=$(curl -fsSIL --retry 5 "$releases/$branch/latest" | tr -d '\r' | sed -n 's/^[Ll]ast-[Mm]odified: //p')
+  published=$(curl -fsSIL --retry 5 "$releases/$branch/$build/buildinfo.json" | tr -d '\r' | sed -n 's/^[Ll]ast-[Mm]odified: //p')
   if [ "$(date -d "$published" +%s)" -lt "$day_ago" ] && [ "$(git log -1 --format=%ct)" -lt "$day_ago" ]; then
     run=false
     echo "::notice::H2O $version and this branch haven't changed since yesterday, so there's nothing to test."

@@ -4,11 +4,14 @@
 | --- | --- | --- |
 | `ci.yml` | Pull requests, pushes to `master` and `rel-*`, weekly | Builds every Spark version and runs the tests. `CI passed` is the required check. |
 | `kubernetes.yml` | Weekly, pull requests that change the images | Runs Scala, Python and R on Kubernetes in Minikube |
-| `nightly.yml` | Daily | Runs the full tests against the newest published H2O build, then publishes a nightly build |
+| `nightly.yml` | Daily | Runs the full tests against a published H2O build, then publishes a nightly build |
 | `databricks.yml` | Weekly | Runs Scala, Python and R notebooks on Databricks |
 | `benchmarks.yml` | Weekly | Runs the benchmarks on an EMR cluster in AWS |
 | `release.yml` | By hand, on a `rel-3.*` branch | Builds and publishes a release |
 | `_spark-tests.yml` | Called by `ci.yml` and `nightly.yml` | Tests one Spark version |
+
+The nightly run uses the H2O build in `testH2OBranch` and `testH2OBuild` in `gradle.properties`. It stays on 3.46.0.11,
+because later open source builds block MOJO export, which Sparkling Water needs for every model.
 
 Scheduled workflows run on `master` only. A pull request that changes one of these workflows gets a dry run of it, which
 publishes nothing.

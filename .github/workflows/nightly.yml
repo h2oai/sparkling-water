@@ -3,8 +3,8 @@ run-name: >-
   ${{ github.event_name == 'pull_request' && format('PR #{0} (dry run)', github.event.pull_request.number)
   || format('{0} ({1})', github.ref_name, github.event_name) }}
 
-# Runs the full tests against the newest published build of an H2O branch, then publishes a nightly build to S3 and
-# Docker Hub. The branch is testH2OBranch in gradle.properties. Run it by hand to try another one.
+# Runs the full tests against a published H2O build, then publishes a nightly build to S3 and Docker Hub. The build is
+# testH2OBranch and testH2OBuild in gradle.properties. Run it by hand to try the newest build of another branch.
 # Scheduled runs stop early when neither H2O nor this branch has changed since the day before.
 
 on:
@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       h2o_branch:
-        description: H2O branch to test against, for example master. Leave empty for testH2OBranch.
+        description: H2O branch whose newest build to test, for example master. Leave empty for gradle.properties.
         default: ""
       spark:
         description: Spark versions, separated by spaces. Leave empty for all.
@@ -41,7 +41,7 @@ defaults:
 
 jobs:
   prepare:
-    name: Find the newest H2O build
+    name: Find the H2O build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -57,7 +57,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Find the newest H2O build
+      - name: Find the H2O build
         id: plan
         env:
           EVENT: ${{ github.event_name }}
