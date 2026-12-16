@@ -51,7 +51,8 @@ config <- spark_config_kubernetes(master = master,
                                  ports = c(8880, 8881, 4040, 54321))
 config["spark.home"] <- sparkHome
 config["sparklyr.connect.enablehivesupport"] <- FALSE
-sc <- spark_connect(config = config, spark_home = sparkHome)
+# The image has the Sparkling Water jar. Spark 3.4 and later fail if we add the local one, which the driver can't read.
+sc <- spark_connect(config = config, spark_home = sparkHome, extensions = character())
 hc <- H2OContext.getOrCreate()
 
 if (length(invoke(hc$jhc, "getH2ONodes")) != 2) {

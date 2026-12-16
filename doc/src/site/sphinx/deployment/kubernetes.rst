@@ -242,7 +242,8 @@ Dynamic allocation must be disabled in Spark.
                              version = "SUBST_SPARK_VERSION",
                              ports = c(8880, 8881, 4040, 54321))
             config["spark.home"] <- Sys.getenv("SPARK_HOME")
-            sc <- spark_connect(config = config, spark_home = Sys.getenv("SPARK_HOME"))
+            # The image already has the Sparkling Water jar, so don't add the local one.
+            sc <- spark_connect(config = config, spark_home = Sys.getenv("SPARK_HOME"), extensions = character())
             hc <- H2OContext.getOrCreate()
             spark_disconnect(sc)
 
@@ -510,7 +511,8 @@ After we created the external H2O backend, we can connect to it from Sparkling W
                                      "spark.kubernetes.file.upload.path"="file:///tmp"),
                              ports = c(8880, 8881, 4040, 54321))
             config["spark.home"] <- Sys.getenv("SPARK_HOME")
-            sc <- spark_connect(config = config, spark_home = Sys.getenv("SPARK_HOME"))
+            # The image already has the Sparkling Water jar, so don't add the local one.
+            sc <- spark_connect(config = config, spark_home = Sys.getenv("SPARK_HOME"), extensions = character())
             hc <- H2OContext.getOrCreate()
             spark_disconnect(sc)
 
@@ -776,7 +778,8 @@ is specified using the ``spark.ext.h2o.external.k8s.docker.image`` option.
                                      "spark.kubernetes.file.upload.path"="file:///tmp"),
                              ports = c(8880, 8881, 4040, 54321))
             config["spark.home"] <- Sys.getenv("SPARK_HOME")
-            sc <- spark_connect(config = config, spark_home = Sys.getenv("SPARK_HOME"))
+            # The image already has the Sparkling Water jar, so don't add the local one.
+            sc <- spark_connect(config = config, spark_home = Sys.getenv("SPARK_HOME"), extensions = character())
             hc <- H2OContext.getOrCreate()
             spark_disconnect(sc)
 
