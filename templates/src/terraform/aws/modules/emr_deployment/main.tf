@@ -166,6 +166,13 @@ resource "aws_emr_cluster" "sparkling-water-cluster" {
         }
       ],
       "Properties": {}
+    },
+    {
+      "Classification": "spark-defaults",
+      "Properties": {
+        "spark.executorEnv.JAVA_HOME": "/usr/lib/jvm/java-1.8.0",
+        "spark.yarn.appMasterEnv.JAVA_HOME": "/usr/lib/jvm/java-1.8.0"
+      }
     }
   ]
 EOF

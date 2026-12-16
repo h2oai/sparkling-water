@@ -1,5 +1,39 @@
 Change Log
 ==========
+v3.46.0.11-1 (unreleased)
+-------------------------
+Downloads:
+
+   - for Spark 3.5: `http://h2o-release.s3.amazonaws.com/sparkling-water/spark-3.5/3.46.0.11-1-3.5/index.html <http://h2o-release.s3.amazonaws.com/sparkling-water/spark-3.5/3.46.0.11-1-3.5/index.html>`__
+
+This is the last Sparkling Water release built on open-source H2O-3. The next release moves to H2O-3 Secure.
+
+-  Improvement
+
+   -  Upgrade H2O to 3.46.0.11 (adds the GLM parameters ``control_variables`` and ``remove_offset_effects``)
+   -  Upgrade the MOJO2 runtime to 2.9.3 (updated Apache Commons dependencies)
+   -  EMR Terraform templates default to ``emr-7.0.0`` (Spark 3.5.0) and pin all Spark processes to Java 8
+
+-  Bug
+
+   -  PySparkling no longer imports ``pkg_resources``, which recent ``setuptools`` releases removed
+   -  JMH no longer leaks from H2O-3 into the Sparkling Water assemblies
+   -  The Kubernetes Spark base images build from ``eclipse-temurin:11-jre-jammy``; the ``openjdk`` images are no longer published
+
+-  Task
+
+   -  Drop Spark 2.3, 2.4 and 3.0 to 3.4. Users of those Spark versions stay on 3.46.0.6-1.
+
+-  Known issues
+
+   -  ``H2OMOJOPipelineModel``: two pipelines loaded in one JVM with the same uid share one scoring backend, so one of them scores with the other's MOJO. Pipelines created with ``createFromMojo(path)`` get a random uid and are not affected.
+   -  External backend: ``Long`` values above 2^53 lose precision when sent to H2O.
+   -  ``NullableMatrixArrayParam`` saves a non-square matrix (for example DeepLearning ``initialWeights``) with swapped dimensions, so the saved pipeline fails to load.
+   -  ``H2OWord2Vec`` has no ``preTrained`` parameter.
+   -  The Spark to H2OFrame data exchange test suite has not run since 2020; re-enabled, 82 of 462 tests fail and are not yet triaged.
+
+Change Log
+==========
 v3.46.0.6-1 (2024-11-18)
 ------------------------
 Downloads:

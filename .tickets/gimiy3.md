@@ -1,6 +1,6 @@
 ---
 id: gimiy3
-status: open
+status: closed
 type: chore
 effort: normal
 created: 2026-12-16T04:33:43Z
@@ -18,3 +18,7 @@ Step R.4a of design/RENOVATION_PLAN.md. Everything the release job reads from th
 - `ci/Jenkinsfile-release` `prepareReleaseNotes` is an empty TODO: drop it or note that notes are manual.
 
 Verify: `./gradlew build -x check` and `dist` at the new version; `getS3Path()` returns "" on a branch named `rel-3.46`.
+
+## Note 2026-12-16T21:08:09Z
+
+Done on branch mm/chore/release-prep-3.46.0.11. Decisions: release job uses conda env sw_env_python3.11 (exists in CI image 84; pythonEnvironments left as-is because it describes that image and changing it needs an image rebuild + dockerImageVersion bump). openjdk:11-jre-slim-buster is 404 on Docker Hub and CI image rewrites Spark's Dockerfile to openjdk, so build-kubernetes-images.sh now builds the JVM image from a copy pinned to eclipse-temurin:11-jre-jammy (not built locally: no Docker). EMR default emr-7.0.0 (Spark 3.5.0, AWS release notes); EMR 7 defaults to Java 17, so templates add spark-defaults executorEnv/appMasterEnv JAVA_HOME per AWS docs; not run on EMR. updateChangeLog param + empty prepareReleaseNotes stage removed; changelog is manual. CHANGELOG entry says (unreleased): set the date at release (R.4g). s3path verified in a throwaway clone: '' on rel-3.46, 'mm-refactoring/' here.
