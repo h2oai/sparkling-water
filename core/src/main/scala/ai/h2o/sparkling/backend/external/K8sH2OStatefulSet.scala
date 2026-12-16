@@ -20,15 +20,17 @@ package ai.h2o.sparkling.backend.external
 import java.io.{ByteArrayInputStream, InputStream}
 import ai.h2o.sparkling.H2OConf
 import io.fabric8.kubernetes.api.model.Pod
+import io.fabric8.kubernetes.api.model.apps.StatefulSet
 import io.fabric8.kubernetes.client.KubernetesClient
+import io.fabric8.kubernetes.client.utils.Serialization
 
 import scala.collection.JavaConverters._
 
 trait K8sH2OStatefulSet extends K8sUtils {
 
   protected def installH2OStatefulSet(client: KubernetesClient, conf: H2OConf, headlessServiceURL: String): String = {
-    val resource = client.load(spec(conf, headlessServiceURL)).get
-    client.resourceList(resource).createOrReplace()
+    val statefulSet = Serialization.unmarshal(spec(conf, headlessServiceURL), classOf[StatefulSet])
+    client.apps().statefulSets().inNamespace(conf.externalK8sNamespace).createOrReplace(statefulSet)
     waitForClusterToBeReady(client, conf)
   }
 
