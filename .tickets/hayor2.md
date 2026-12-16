@@ -15,7 +15,6 @@ children:
   - mosad4
   - lozen6
   - unahu8
-  - damiw9
   - tolas2
   - epagu6
   - jipel4
