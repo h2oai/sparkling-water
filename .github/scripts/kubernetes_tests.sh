@@ -12,8 +12,8 @@ master="k8s://$(kubectl config view --minify -o jsonpath='{.clusters[].cluster.s
 export SPARK_LOCAL_HOSTNAME=localhost
 app=sparkling-water-app
 
-# The runner has 4 CPUs, so ask for less than one for each pod.
-common="spark.kubernetes.executor.request.cores=500m spark.kubernetes.driver.request.cores=500m"
+# The runner has 4 CPUs, and the two H2O pods that Sparkling Water starts ask for one each.
+common="spark.kubernetes.executor.request.cores=250m spark.kubernetes.driver.request.cores=250m"
 common="$common spark.scheduler.minRegisteredResourcesRatio=1"
 external="spark.ext.h2o.backend.cluster.mode=external spark.ext.h2o.external.memory=2G spark.ext.h2o.cloud.timeout=120000"
 manual="$external spark.ext.h2o.external.start.mode=manual spark.ext.h2o.cloud.name=root"
@@ -96,8 +96,13 @@ spec:
         - name: H2O_KUBERNETES_API_PORT
           value: "8081"
 YAML
-  # Only the leader node becomes ready.
-  timeout 300 bash -c "until kubectl get statefulset h2o-stateful-set -o jsonpath='{.status.readyReplicas}' | grep -q 1; do sleep 3; done"
+  # Only the leader becomes ready, so two ready nodes mean that they didn't form a cluster.
+  for _ in $(seq 60); do
+    sleep 5
+    [ "$(kubectl get statefulset h2o-stateful-set -o jsonpath='{.status.readyReplicas}')" = 1 ] && return 0
+  done
+  echo "The H2O nodes didn't form a cluster in 5 minutes"
+  return 1
 }
 
 driver_service() {
@@ -194,6 +199,10 @@ for backend in internal manual auto; do
       tail -n 100 "$log" 2> /dev/null
     fi
     kubectl logs "$app" > "$results/$language-$backend-$mode-driver.log" 2>&1
+    case "$backend" in
+      manual) kubectl logs --prefix --tail=-1 --selector app=h2o-k8s ;;
+      auto) kubectl logs --prefix --tail=-1 --selector app=h2o --namespace h2o ;;
+    esac > "$results/$language-$backend-$mode-h2o.log" 2>&1
     tail -n 60 "$results/$language-$backend-$mode-driver.log"
     echo "::endgroup::"
     [ "$result" = passed ] || echo "::error::$language, $name failed"
