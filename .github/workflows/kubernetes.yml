@@ -85,7 +85,7 @@ jobs:
 
       - name: Start Minikube
         run: |
-          minikube start --driver=docker --cpus=max --memory=13g --wait=all
+          minikube start --driver=docker --container-runtime=docker --cpus=max --memory=13g --wait=all
           {
             echo "DIST=$(echo "$PWD"/dist/build/zip/sparkling-water-*)"
             echo "VERSION=$(basename dist/build/zip/sparkling-water-* | sed 's/^sparkling-water-//')"
@@ -93,6 +93,7 @@ jobs:
           } | tee -a "$GITHUB_ENV"
 
       - name: Build the images in Minikube
+        id: images
         run: |
           eval "$(minikube docker-env)"
           bash .github/scripts/docker_images.sh "$DIST" "$VERSION" "$SPARK"
@@ -102,11 +103,11 @@ jobs:
         run: bash .github/scripts/kubernetes_tests.sh scala
 
       - name: Run the Python tests
-        if: ${{ !cancelled() && matrix.spark != '2.4' }}
+        if: ${{ !cancelled() && steps.images.outcome == 'success' && matrix.spark != '2.4' }}
         run: bash .github/scripts/kubernetes_tests.sh python
 
       - name: Run the R tests
-        if: ${{ !cancelled() && matrix.spark != '2.4' }}
+        if: ${{ !cancelled() && steps.images.outcome == 'success' && matrix.spark != '2.4' }}
         run: |
           ./gradlew :sparkling-water-r:installH2ORPackage :sparkling-water-r:installRSparklingPackage "-Pspark=$SPARK"
           bash .github/scripts/kubernetes_tests.sh r
