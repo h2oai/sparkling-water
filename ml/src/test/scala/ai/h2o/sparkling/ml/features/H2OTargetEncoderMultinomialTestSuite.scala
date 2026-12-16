@@ -76,7 +76,7 @@ class H2OTargetEncoderMultinomialTestSuite extends FunSuite with Matchers with S
     val pipeline = new Pipeline().setStages(Array(targetEncoder))
 
     val model = pipeline.fit(trainingDataset)
-    val path = "build/ml/targetEncoder_save_load"
+    val path = "build/ml/targetEncoder_save_load_multinomial"
     model.write.overwrite().save(path)
     val loadedModel = PipelineModel.load(path)
     val transformedTestingDataset = loadedModel.transform(testingDataset)

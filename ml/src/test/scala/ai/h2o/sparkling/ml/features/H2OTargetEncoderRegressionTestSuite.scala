@@ -76,7 +76,7 @@ class H2OTargetEncoderRegressionTestSuite extends FunSuite with Matchers with Sh
     val pipeline = new Pipeline().setStages(Array(targetEncoder))
 
     val model = pipeline.fit(trainingDataset)
-    val path = "build/ml/targetEncoder_save_load"
+    val path = "build/ml/targetEncoder_save_load_regression"
     model.write.overwrite().save(path)
     val loadedModel = PipelineModel.load(path)
     val transformedTestingDataset = loadedModel.transform(testingDataset)
