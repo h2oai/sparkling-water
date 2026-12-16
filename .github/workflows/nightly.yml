@@ -65,7 +65,7 @@ jobs:
           SPARK_INPUT: ${{ inputs.spark }}
           PUBLISH_INPUT: ${{ inputs.publish }}
           HAS_S3: >-
-            ${{ secrets.AWS_RELEASE_ROLE != '' && secrets.RELEASE_GRADLE_PROPERTIES != ''
+            ${{ secrets.GH_OIDC_ROLE_SHARED_SERVICES_PROD != '' && secrets.RELEASE_GRADLE_PROPERTIES != ''
             && secrets.RELEASE_SECRET_KEY_RING != '' }}
           HAS_DOCKER: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_PASSWORD != '' }}
         run: bash .github/scripts/nightly_plan.sh
@@ -142,7 +142,7 @@ jobs:
         if: env.PUBLISH == 'true'
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739  # v6.3.3
         with:
-          role-to-assume: ${{ secrets.AWS_RELEASE_ROLE }}
+          role-to-assume: ${{ secrets.GH_OIDC_ROLE_SHARED_SERVICES_PROD }}
           aws-region: us-east-1
 
       - name: Publish to S3

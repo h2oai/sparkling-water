@@ -105,7 +105,7 @@ jobs:
           HAS_MAVEN: >-
             ${{ secrets.CENTRAL_PORTAL_BEARER_TOKEN != '' && secrets.RELEASE_GRADLE_PROPERTIES != ''
             && secrets.RELEASE_SECRET_KEY_RING != '' }}
-          HAS_S3: ${{ secrets.AWS_RELEASE_ROLE != '' }}
+          HAS_S3: ${{ secrets.GH_OIDC_ROLE_SHARED_SERVICES_PROD != '' }}
           HAS_CONDA: ${{ secrets.ANACONDA_USERNAME != '' && secrets.ANACONDA_PASSWORD != '' }}
           HAS_DOCKER: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_PASSWORD != '' }}
         run: bash .github/scripts/release_plan.sh
@@ -234,7 +234,7 @@ jobs:
         if: inputs.s3
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739  # v6.3.3
         with:
-          role-to-assume: ${{ secrets.AWS_RELEASE_ROLE }}
+          role-to-assume: ${{ secrets.GH_OIDC_ROLE_SHARED_SERVICES_PROD }}
           aws-region: us-east-1
 
       - name: Publish to S3

@@ -36,7 +36,7 @@ except for a release, which stops before it builds anything.
 | `RELEASE_GRADLE_PROPERTIES` | `signing.keyId` and `signing.password` of the release key, one on each line |
 | `RELEASE_SECRET_KEY_RING` | The release key ring (`secring.gpg`), base64 |
 | `CENTRAL_PORTAL_BEARER_TOKEN` | Maven Central. The base64 of `username:password` from a Central Portal user token. |
-| `AWS_RELEASE_ROLE` | ARN of the IAM role that can write to `s3://h2o-release/sparkling-water/` |
+| `GH_OIDC_ROLE_SHARED_SERVICES_PROD` | ARN of the IAM role that can write to `s3://h2o-release/sparkling-water/` |
 | `ANACONDA_USERNAME`, `ANACONDA_PASSWORD` | Anaconda |
 | `DOCKERHUB_USERNAME`, `DOCKERHUB_PASSWORD` | Docker Hub |
 | `DATABRICKS_HOST`, `DATABRICKS_TOKEN` | Databricks tests |
