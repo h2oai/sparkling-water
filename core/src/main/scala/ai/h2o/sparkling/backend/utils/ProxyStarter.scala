@@ -28,27 +28,38 @@ import water.init.NetworkInit
 import water.webserver.H2OHttpViewImpl
 import water.webserver.jetty9.SparklingWaterJettyHelper
 
+import scala.annotation.tailrec
 import scala.util.{Failure, Success, Try}
 
 private[sparkling] object ProxyStarter extends Logging {
   private var server: Server = _
   def startFlowProxy(hc: H2OContext, conf: H2OConf): URI = {
-    var port = findFlowProxyBasePort(conf)
-    while (true) {
-      try {
-        val config = NetworkInit.webServerConfig(confToH2OArgs(conf))
-        val h2oHttpView = new H2OHttpViewImpl(config)
-        val helper = new SparklingWaterJettyHelper(hc, conf, conf.getCredentials(), h2oHttpView)
-        port = findNextFreeFlowPort(conf.clientWebPort, port)
-        server = helper.startServer(port)
-        return new URI(
-          s"${conf.getScheme()}://${SparkEnv.get.blockManager.blockManagerId.host}:$port${conf.contextPath.getOrElse("")}")
-      } catch {
-        case _: BindException => port = port + 1
-      }
+    val (startedServer, port) = startOnFreePort(conf.clientWebPort, findFlowProxyBasePort(conf)) { freePort =>
+      val config = NetworkInit.webServerConfig(confToH2OArgs(conf))
+      val h2oHttpView = new H2OHttpViewImpl(config)
+      new SparklingWaterJettyHelper(hc, conf, conf.getCredentials(), h2oHttpView).startServer(freePort)
     }
-    throw new RuntimeException(s"Could not find any free port for the Flow proxy!")
+    server = startedServer
+    new URI(
+      s"${conf.getScheme()}://${SparkEnv.get.blockManager.blockManagerId.host}:$port${conf.contextPath.getOrElse("")}")
   }
+
+  /** Another process can take the port after we check that it's free, so try the next one if binding fails. */
+  @tailrec
+  private[utils] def startOnFreePort(clientWebPort: Int, basePort: Int)(start: Int => Server): (Server, Int) = {
+    val port = findNextFreeFlowPort(clientWebPort, basePort)
+    Try(start(port)) match {
+      case Success(startedServer) => (startedServer, port)
+      case Failure(e) if clientWebPort == -1 && isBindFailure(e) =>
+        logWarning(s"Port $port was taken before Flow proxy could use it, trying the next one.")
+        startOnFreePort(clientWebPort, port + 1)(start)
+      case Failure(e) => throw e
+    }
+  }
+
+  // Jetty wraps BindException in an IOException
+  private def isBindFailure(e: Throwable): Boolean =
+    e.isInstanceOf[BindException] || e.getCause.isInstanceOf[BindException]
 
   private def confToH2OArgs(conf: H2OConf): H2O.OptArgs = {
     val args = new H2O.OptArgs
