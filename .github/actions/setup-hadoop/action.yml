@@ -1,0 +1,74 @@
+name: Set up Hadoop
+description: Single-node HDFS and YARN, plus the H2O driver that the external backend starts on YARN
+
+inputs:
+  start:
+    description: Start the cluster. Set to false to only fill the caches.
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Read the H2O version
+      id: h2o
+      shell: bash
+      run: |
+        prop() { sed -n "s/^$1=//p" gradle.properties; }
+        echo "version=$(prop h2oMajorVersion).$(prop h2oBuild)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Hadoop 3.3.6
+      id: hadoop
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      with:
+        path: ~/hadoop
+        key: hadoop-3.3.6
+
+    - name: Download Hadoop 3.3.6
+      if: steps.hadoop.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        bash .github/scripts/fetch_apache.sh hadoop/common/hadoop-3.3.6/hadoop-3.3.6.tar.gz "$HOME/hadoop" \
+          --exclude='*/share/doc' --exclude='*/share/hadoop/tools'
+
+    - name: Cache the H2O ${{ steps.h2o.outputs.version }} driver for CDH 6.3
+      id: driver
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      with:
+        path: .gradle/h2oDriverJars
+        key: h2odriver-${{ steps.h2o.outputs.version }}-cdh6.3
+
+    - name: Download the H2O ${{ steps.h2o.outputs.version }} driver for CDH 6.3
+      if: steps.driver.outputs.cache-hit != 'true'
+      shell: bash
+      run: ./gradlew -PhadoopDist=cdh6.3 downloadH2ODriverJar
+
+    - name: Start HDFS and YARN
+      if: inputs.start == 'true'
+      shell: bash
+      env:
+        H2O_VERSION: ${{ steps.h2o.outputs.version }}
+      run: |
+        export HADOOP_HOME="$HOME/hadoop"
+        export HADOOP_CONF_DIR="$HADOOP_HOME/etc/hadoop"
+        export PATH="$HADOOP_HOME/bin:$PATH"
+        cp .github/actions/setup-hadoop/conf/*.xml "$HADOOP_CONF_DIR/"
+        echo "export JAVA_HOME=$JAVA_HOME" >> "$HADOOP_CONF_DIR/hadoop-env.sh"
+
+        hdfs namenode -format -nonInteractive
+        hdfs --daemon start namenode
+        hdfs --daemon start datanode
+        yarn --daemon start resourcemanager
+        yarn --daemon start nodemanager
+
+        hdfs dfsadmin -safemode wait
+        hdfs dfs -mkdir -p /tmp "/user/$USER"
+        hdfs dfs -chmod 1777 /tmp
+        timeout 120 bash -c 'until yarn node -list 2>/dev/null | grep -q RUNNING; do sleep 2; done'
+        yarn node -list
+
+        {
+          echo "HADOOP_HOME=$HADOOP_HOME"
+          echo "HADOOP_CONF_DIR=$HADOOP_CONF_DIR"
+          echo "H2O_DRIVER_JAR=$GITHUB_WORKSPACE/.gradle/h2oDriverJars/h2odriver-$H2O_VERSION-cdh6.3.jar"
+        } >> "$GITHUB_ENV"
+        echo "$HADOOP_HOME/bin" >> "$GITHUB_PATH"

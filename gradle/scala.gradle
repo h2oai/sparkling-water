@@ -101,7 +101,7 @@ artifacts {
 }
 
 test {
-    maxParallelForks = 1
+    maxParallelForks = (project.findProperty("testForks") ?: "1").toInteger()
     // Also setup expected Scala version for Spark launcher
     environment "SPARK_SCALA_VERSION", "$scalaBaseVersion"
 
