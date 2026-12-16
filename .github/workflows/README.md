@@ -16,7 +16,7 @@ publishes nothing.
 ## Release
 
 1. On the `rel-3.*` branch, run **Release** with **Dry run** ticked. It builds, signs and checks everything.
-2. Run it again without **Dry run**.
+2. Run it again without **Dry run**. A maintainer approves it when GitHub asks.
 3. Publish the uploaded files at <https://central.sonatype.com/publishing>. Maven Central is the only target that needs
    this.
 
@@ -48,5 +48,7 @@ PyPI needs no secret. Each `h2o-pysparkling-<spark>` and `h2o-pysparkling-scorin
 trusted publisher with the owner `h2oai`, the repository `sparkling-water`, the workflow `release.yml` and the
 environment `release`. Add one before the first release for a new Spark version.
 
-Both AWS roles are assumed through GitHub's OIDC provider, so no AWS keys are stored here. Publishing jobs use the
-`release` environment. Add required reviewers to it if a release should need approval.
+Both AWS roles are assumed through GitHub's OIDC provider, so no AWS keys are stored here.
+
+The jobs that publish a release use the `release` environment. It only accepts `rel-3.*` branches, and someone in
+`team-sparkling-water-maintainers` has to approve each run.
