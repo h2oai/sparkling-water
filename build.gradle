@@ -167,8 +167,9 @@ configure(subprojects) { project ->
     }
 
     // Repository of H2O builds
+    def h2oBranch = h2oMajorName == "master" ? "master" : "rel-$h2oMajorName"
     maven {
-      url "https://h2o-release.s3.amazonaws.com/h2o/${h2oMajorName == "master" ? "master" : "rel-$h2oMajorName"}/$h2oBuild/maven/repo/"
+      url "https://h2o-release.s3.amazonaws.com/h2o/$h2oBranch/$h2oBuild/maven/repo/"
     }
 
     if (sparkVersion.endsWith("-SNAPSHOT")) {
