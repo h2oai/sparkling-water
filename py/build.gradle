@@ -170,16 +170,13 @@ def copyPySetup() {
 
   copy {
     from("$projectDir/conda/h2o_pysparkling_SUBST_SPARK_MAJOR_VERSION") {
-      include 'bld.bat'
-      include 'build.sh'
-    }
-    from("$projectDir/conda/h2o_pysparkling_SUBST_SPARK_MAJOR_VERSION") {
       include 'meta.yaml'
     }
     filter {
       it.replaceAll("SUBST_SPARK_MAJOR_VERSION", sparkMajorVersion)
         .replaceAll("SUBST_SPARK_VERSION", sparkVersion)
         .replaceAll("SUBST_SW_VERSION", version.substring(0, version.lastIndexOf("-")).replace("-", "_"))
+        .replaceAll("SUBST_MIN_SUPPORTED_PYTHON", supportedPythonVersions.split(" ")[0])
     }
     into condaDir
     duplicatesStrategy DuplicatesStrategy.WARN

@@ -79,8 +79,8 @@ def testPamAuthWithCorrectCredentials(spark):
     conf.setCloudName("test-cluster")
     conf.setClusterInfoFile("build/notify_file.txt")
     conf.setLoginConf("build/login.conf")
-    conf.setUserName("jenkins")
-    conf.setPassword("jenkins")
+    conf.setUserName("testuser")
+    conf.setPassword("testuser")
     context = H2OContext.getOrCreate(conf)
     context.stop()
 
@@ -92,7 +92,7 @@ def testPamAuthWithWrongCredentials(spark):
     conf.setCloudName("test-cluster")
     conf.setClusterInfoFile("build/notify_file.txt")
     conf.setLoginConf("build/login.conf")
-    conf.setUserName("jenkins")
+    conf.setUserName("testuser")
     conf.setPassword("wrong_password")
 
     with pytest.raises(Exception):

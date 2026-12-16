@@ -1,0 +1,74 @@
+name: Build the distribution
+description: Set up the build tools and run "gradlew dist" for one Spark version. The results are in dist/build.
+
+inputs:
+  spark-version:
+    description: Spark major version, for example 3.5
+    required: true
+  version:
+    description: Sparkling Water version including the Spark suffix. Leave empty to use gradle.properties.
+    default: ""
+  nightly:
+    description: Build the download page and links for a nightly build
+    default: "false"
+  release:
+    description: Sign the Maven artifacts and build the booklet
+    default: "false"
+  r-packages:
+    description: Install the packages the RSparkling tests use as well
+    default: "false"
+  gradle-properties:
+    description: Gradle properties with signing.keyId and signing.password. Empty means a throwaway key.
+    default: ""
+  secret-key-ring:
+    description: GPG secret key ring, base64
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Set up build tools
+      uses: ./.github/actions/setup-build
+      with:
+        spark-version: ${{ inputs.spark-version }}
+        python-versions: "3.10"
+
+    - name: Set up R
+      uses: ./.github/actions/setup-r
+      with:
+        packages: ${{ inputs.r-packages }}
+
+    - name: Set up Spark
+      uses: ./.github/actions/setup-spark
+      with:
+        spark-version: ${{ inputs.spark-version }}
+
+    - name: Install LaTeX for the booklet
+      if: inputs.release == 'true'
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq --no-install-recommends \
+          texlive-latex-extra texlive-fonts-recommended texlive-fonts-extra texlive-pictures texlive-bibtex-extra
+
+    - name: Set up the signing key
+      if: inputs.release == 'true'
+      shell: bash
+      env:
+        GRADLE_PROPERTIES: ${{ inputs.gradle-properties }}
+        SECRET_KEY_RING: ${{ inputs.secret-key-ring }}
+      run: bash .github/scripts/signing_key.sh
+
+    - name: Build the distribution
+      shell: bash
+      env:
+        SPARK: ${{ inputs.spark-version }}
+        VERSION: ${{ inputs.version }}
+        NIGHTLY: ${{ inputs.nightly }}
+        RELEASE: ${{ inputs.release }}
+        BRANCH_NAME: ${{ github.ref_name }}
+      run: |
+        args=("-Pspark=$SPARK" "-PisNightlyBuild=$NIGHTLY" "-PmakeBooklet=$RELEASE")
+        [ -z "$VERSION" ] || args+=("-Pversion=$VERSION")
+        [ "$RELEASE" = false ] || args+=(-PdoRelease)
+        ./gradlew dist "${args[@]}"

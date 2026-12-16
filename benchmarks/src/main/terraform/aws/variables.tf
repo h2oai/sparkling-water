@@ -3,6 +3,9 @@
 ##
 variable "aws_access_key" {}
 variable "aws_secret_key" {}
+variable "aws_session_token" {
+  default = ""
+}
 
 variable "aws_ssh_public_key" {
   default = ""

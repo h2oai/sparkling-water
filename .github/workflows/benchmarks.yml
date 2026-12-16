@@ -1,0 +1,109 @@
+name: Benchmarks
+run-name: >-
+  ${{ github.event_name == 'pull_request' && format('PR #{0} (dry run)', github.event.pull_request.number)
+  || format('{0} ({1})', github.ref_name, github.event_name) }}
+
+# Creates an EMR cluster in AWS, runs the benchmarks on it and removes it. The big data benchmarks use a much larger
+# cluster, so they only run by hand. Without the AWS settings, and on pull requests, it only builds the benchmarks and
+# validates the Terraform code.
+
+on:
+  schedule:
+    - cron: "37 6 * * 6"
+  workflow_dispatch:
+    inputs:
+      benchmark:
+        description: Benchmarks to run
+        type: choice
+        options: [basic, big data H2O to Spark, big data Spark to H2O]
+        default: basic
+  pull_request:
+    paths:
+      - .github/workflows/benchmarks.yml
+      - benchmarks/**
+      - templates/src/terraform/aws/modules/emr_security/**
+
+permissions:
+  contents: read
+
+# One at a time, so that a new run never cancels one that still has a cluster to remove.
+concurrency:
+  group: benchmarks-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'aws' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  benchmarks:
+    name: ${{ inputs.benchmark || 'basic' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SPARK: "2.4"
+      DRY_RUN: ${{ github.event_name == 'pull_request' || secrets.AWS_BENCHMARKS_ROLE == '' }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up build tools
+        uses: ./.github/actions/setup-build
+        with:
+          spark-version: ${{ env.SPARK }}
+
+      # The Terraform code and run_benchmarks.sh are written for 0.12.
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e  # v4.0.1
+        with:
+          terraform_version: 0.12.31
+          terraform_wrapper: false
+
+      - name: Build the benchmarks and validate the Terraform code
+        run: |
+          ./gradlew :sparkling-water-benchmarks:substituteTerraform "-Pspark=$SPARK"
+          cd benchmarks/build/terraform/aws
+          terraform init -backend=false -input=false
+          terraform validate
+          if [ "$DRY_RUN" = true ]; then
+            echo "::notice::Nothing runs in AWS, because this is a pull request or AWS_BENCHMARKS_ROLE is missing."
+          fi
+
+      # The cluster removes itself after 4 hours if this job can't, so its credentials must last longer than that.
+      - name: Log in to AWS
+        if: env.DRY_RUN == 'false'
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739  # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_BENCHMARKS_ROLE }}
+          role-duration-seconds: 18000
+          aws-region: us-west-2
+
+      - name: Run the benchmarks
+        if: env.DRY_RUN == 'false'
+        env:
+          BENCHMARK: ${{ inputs.benchmark || 'basic' }}
+          ORG_GRADLE_PROJECT_aws_vpc: ${{ vars.BENCHMARKS_AWS_VPC }}
+          ORG_GRADLE_PROJECT_aws_subnet: ${{ vars.BENCHMARKS_AWS_SUBNET }}
+        run: |
+          case "$BENCHMARK" in
+            basic) task=runBenchmarks ;;
+            "big data H2O to Spark") task=runBigDataH2OtoSparkConversionBenchmarks ;;
+            "big data Spark to H2O") task=runBigDataSparkToH2OConversionBenchmarks ;;
+          esac
+          export ORG_GRADLE_PROJECT_aws_access_key="$AWS_ACCESS_KEY_ID"
+          export ORG_GRADLE_PROJECT_aws_secret_key="$AWS_SECRET_ACCESS_KEY"
+          export ORG_GRADLE_PROJECT_aws_ssh_public_key=default
+          ./gradlew ":sparkling-water-benchmarks:$task" "-Pspark=$SPARK"
+
+      - name: Upload the results
+        if: env.DRY_RUN == 'false'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: benchmark-results
+          path: benchmarks/output/
+          retention-days: 90

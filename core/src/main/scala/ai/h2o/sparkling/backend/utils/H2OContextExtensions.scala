@@ -148,9 +148,7 @@ trait H2OContextExtensions extends RestCommunication with RestApiUtils with Shel
       RestApiUtils.getNodes(conf)
     } catch {
       case cause: RestApiException =>
-        if (conf.isAutoClusterStartUsed) {
-          stopExternalH2OCluster(conf)
-        }
+        stopAutoStartedH2OCluster(conf)
         val h2oCluster = conf.h2oCluster.get + conf.contextPath.getOrElse("")
         val h2oClusterName = conf.cloudName.get
         throw new H2OClusterNotReachableException(
@@ -180,13 +178,15 @@ trait H2OContextExtensions extends RestCommunication with RestApiUtils with Shel
     }.toMap
   }
 
-  private def stopExternalH2OCluster(conf: H2OConf): Unit = {
-    conf.externalAutoStartBackend match {
-      case ExternalBackendConf.YARN_BACKEND =>
-        val yarnAppId = conf.getOption(ExternalBackendConf.PROP_EXTERNAL_CLUSTER_YARN_APP_ID._1)
-        launchShellCommand(Seq[String]("yarn", "application", "-kill", yarnAppId.get))
-      case ExternalBackendConf.KUBERNETES_BACKEND => K8sExternalBackendClient.stopExternalH2OOnKubernetes(conf)
-      case _ => throw new RuntimeException("Invalid auto cluster start backend!")
+  private[utils] def stopAutoStartedH2OCluster(conf: H2OConf): Unit = {
+    if (conf.runsInExternalClusterMode && conf.isAutoClusterStartUsed) {
+      conf.externalAutoStartBackend match {
+        case ExternalBackendConf.YARN_BACKEND =>
+          val yarnAppId = conf.getOption(ExternalBackendConf.PROP_EXTERNAL_CLUSTER_YARN_APP_ID._1)
+          launchShellCommand(Seq[String]("yarn", "application", "-kill", yarnAppId.get))
+        case ExternalBackendConf.KUBERNETES_BACKEND => K8sExternalBackendClient.stopExternalH2OOnKubernetes(conf)
+        case _ => throw new RuntimeException("Invalid auto cluster start backend!")
+      }
     }
   }
 
@@ -213,9 +213,7 @@ trait H2OContextExtensions extends RestCommunication with RestApiUtils with Shel
       val verifyVersionV3 = RestApiUtils.query[VerifyVersionV3](endpoint, "/3/verifyVersion", conf, params)
       val nodesWrongVersion = verifyVersionV3.nodes_wrong_version
       if (nodesWrongVersion.nonEmpty) {
-        if (conf.runsInExternalClusterMode && conf.isAutoClusterStartUsed) {
-          stopExternalH2OCluster(conf)
-        }
+        stopAutoStartedH2OCluster(conf)
         throw new RuntimeException(
           s"""
     Sparkling Water is using version of H2O $referencedVersion, but the following nodes have different version:

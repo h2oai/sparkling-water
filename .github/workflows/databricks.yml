@@ -1,0 +1,104 @@
+name: Databricks tests
+run-name: >-
+  ${{ github.event_name == 'pull_request' && format('PR #{0} (dry run)', github.event.pull_request.number)
+  || format('{0} ({1})', github.ref_name, github.event_name) }}
+
+# Runs Scala, Python and R notebooks on a Databricks cluster for each Spark version. The runtimes are databricksVersion
+# in the gradle-spark*.properties files. Without the Databricks secrets, and on pull requests, it only builds the
+# packages and prints the job.
+
+on:
+  schedule:
+    - cron: "11 5 * * 3"
+  workflow_dispatch:
+    inputs:
+      spark:
+        description: Spark versions to test, separated by spaces. Leave empty for all.
+        default: ""
+  pull_request:
+    paths:
+      - .github/workflows/databricks.yml
+      - .github/scripts/databricks/**
+      - .github/scripts/databricks_tests.sh
+
+permissions:
+  contents: read
+
+concurrency:
+  group: databricks-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  prepare:
+    name: Choose the Spark versions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      spark: ${{ steps.plan.outputs.spark }}
+      dry_run: ${{ steps.plan.outputs.dry_run }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Choose the Spark versions
+        id: plan
+        env:
+          SPARK_INPUT: ${{ inputs.spark }}
+          HAS_SECRETS: ${{ secrets.DATABRICKS_HOST != '' && secrets.DATABRICKS_TOKEN != '' }}
+        run: |
+          prop() { sed -n "s/^$1=//p" gradle.properties; }
+          dry_run=false
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            dry_run=true
+          elif [ "$HAS_SECRETS" != true ]; then
+            dry_run=true
+            echo "::notice::DATABRICKS_HOST or DATABRICKS_TOKEN is missing, so nothing runs on Databricks."
+          fi
+          [ "$dry_run" = false ] || SPARK_INPUT=$(prop spark)
+          spark=$(bash .github/scripts/spark_versions.sh "${SPARK_INPUT:-$(prop supportedSparkVersions)}" \
+            "$(prop databricksTestSinceSpark)")
+          printf 'dry_run=%s\nspark=%s\n' "$dry_run" "$spark" | tee -a "$GITHUB_OUTPUT"
+
+  test:
+    name: Spark ${{ matrix.spark }}
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        spark: ${{ fromJSON(needs.prepare.outputs.spark) }}
+    env:
+      SPARK: ${{ matrix.spark }}
+      DRY_RUN: ${{ needs.prepare.outputs.dry_run }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the distribution
+        uses: ./.github/actions/build-dist
+        with:
+          spark-version: ${{ matrix.spark }}
+
+      - name: Build the PySparkling wheel
+        run: pip wheel --no-deps --wheel-dir packages py/build/pkg
+
+      - name: Set up the Databricks CLI
+        if: env.DRY_RUN == 'false'
+        uses: databricks/setup-cli@f4149eb6f0fc4dea80433c0bbdc4b543dbcb9848  # v1.31.0
+
+      - name: Run the notebooks on Databricks
+        env:
+          DATABRICKS_HOST: ${{ needs.prepare.outputs.dry_run == 'false' && secrets.DATABRICKS_HOST || '' }}
+          DATABRICKS_TOKEN: ${{ needs.prepare.outputs.dry_run == 'false' && secrets.DATABRICKS_TOKEN || '' }}
+          NODE_TYPE: ${{ vars.DATABRICKS_NODE_TYPE || 'm5.large' }}
+        run: bash .github/scripts/databricks_tests.sh

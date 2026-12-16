@@ -21,7 +21,9 @@ import java.io.{ByteArrayInputStream, InputStream}
 import java.util.concurrent.TimeUnit
 
 import ai.h2o.sparkling.H2OConf
+import io.fabric8.kubernetes.api.model.Service
 import io.fabric8.kubernetes.client.KubernetesClient
+import io.fabric8.kubernetes.client.utils.Serialization
 
 trait K8sHeadlessService extends K8sUtils {
 
@@ -30,7 +32,7 @@ trait K8sHeadlessService extends K8sUtils {
   }
 
   protected def installH2OHeadlessService(client: KubernetesClient, conf: H2OConf): Unit = {
-    val service = client.services().load(spec(conf)).get
+    val service = Serialization.unmarshal(spec(conf), classOf[Service])
     client.services().inNamespace(conf.externalK8sNamespace).createOrReplace(service)
   }
 

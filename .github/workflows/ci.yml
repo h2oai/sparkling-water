@@ -4,7 +4,7 @@ run-name: >-
   && format('PR #{0}: {1}', github.event.pull_request.number, github.event.pull_request.title)
   || format('{0} ({1})', github.ref_name, github.event_name) }}
 
-# Replaces ci/Jenkinsfile. Every run builds all Spark versions. What it tests depends on the event:
+# Every run builds all Spark versions. What it tests depends on the event:
 #   quick  pull requests, pushes to master: default Spark, internal backend, oldest and newest Python
 #   full   merge queue, rel-* branches, weekly, manual runs: every Spark, Python and backend
 #   none   only .md and .rst files changed
@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 defaults:
@@ -155,6 +155,7 @@ jobs:
     with:
       spark: ${{ matrix.spark }}
       full: ${{ needs.prepare.outputs.tests == 'full' }}
+      backends: ${{ needs.prepare.outputs.tests == 'full' && '["internal", "external"]' || '["internal"]' }}
     secrets:
       DRIVERLESS_AI_LICENSE_KEY: ${{ secrets.DRIVERLESS_AI_LICENSE_KEY }}
 

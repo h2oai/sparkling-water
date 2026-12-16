@@ -23,25 +23,50 @@ WORKDIR=$(mktemp -d)
 echo "Working directory created: $WORKDIR"
 K8DIR="$TOPDIR/kubernetes"
 
+if [ "$H2O_NAME" = "master" ]; then
+  H2O_RELEASE="master/$H2O_BUILD"
+else
+  H2O_RELEASE="rel-$H2O_NAME/$H2O_BUILD"
+fi
+H2O_URL="https://h2o-release.s3.amazonaws.com/h2o/$H2O_RELEASE"
+
 if [ "$1" = "external-backend" ]; then
   cp "$K8DIR/Dockerfile-External-backend" "$WORKDIR"
   echo "Building Docker Image for External Backend ..."
   cp "$TOPDIR/jars/sparkling-water-assembly-extensions_$SCALA_VERSION-$VERSION-all.jar" "$WORKDIR"
-  # Enable build Kubernetes images for nightlies. We build nightlies against specific H2O branches and in that
-  # case, the name of H2O is always bleeding_edge
+  # Builds against a local H2O have the name bleeding_edge. Nightly builds use an H2O that has no image of its own.
   if [ "${H2O_NAME}" = "bleeding_edge" ]; then
-      cp "$H2O_HOME/build/h2o.jar" "$WORKDIR/h2o.jar"
+    cp "$H2O_HOME/build/h2o.jar" "$WORKDIR/h2o.jar"
+  elif grep -q "h2o.jar /opt" "$WORKDIR/Dockerfile-External-backend"; then
+    curl -fsSL --retry 5 "$H2O_URL/Rjar/h2o.jar" --output "$WORKDIR/h2o.jar"
   fi
   docker build -t "sparkling-water-external-backend:$VERSION" -f "$WORKDIR/Dockerfile-External-backend" "$WORKDIR"
+  rm -rf "$WORKDIR"
   echo "Done!"
   exit 0
 fi
 
-(cd "$SPARK_HOME" && \
- TMP_SPARK_R_DOCKERFILE=$(mktemp) && \
- sed  "s/apt-key adv --keyserver keys.gnupg.net --recv-key 'E19F5F87128899B192B1A2C2AD5F960A256A04AF'/apt-key adv --keyserver keyserver.ubuntu.com --recv-key FCAE2A0E115C3D8A/g" ./kubernetes/dockerfiles/spark/bindings/R/Dockerfile >> "$TMP_SPARK_R_DOCKERFILE" && \
- ./bin/docker-image-tool.sh -t "$INSTALLED_SPARK_FULL_VERSION" -p ./kubernetes/dockerfiles/spark/bindings/python/Dockerfile -R "$TMP_SPARK_R_DOCKERFILE" -b java_image_tag=11-jre-slim-buster build && \
- rm "$TMP_SPARK_R_DOCKERFILE")
+# Spark's own Dockerfiles start from openjdk images, which are no longer on Docker Hub, or from Java 17, which
+# Sparkling Water doesn't support. They also install Python 2 and an R that only exists for Debian 10.
+if [ "$SPARK_MAJOR_VERSION" = "2.4" ]; then
+  JAVA_IMAGE="eclipse-temurin:8-jre-focal"
+else
+  JAVA_IMAGE="eclipse-temurin:11-jre-jammy"
+fi
+
+function buildSparkImage() {
+  sed -E \
+    -e "s/^FROM (openjdk|eclipse-temurin):.*/FROM ${JAVA_IMAGE//\//\\/}/" \
+    -e "s/apt install -y python python-pip/true/" \
+    -e "s/rm -r \//rm -rf \//" \
+    -e "/buster-cran35\/|install -y gnupg|apt-key adv/d" \
+    -e "s/ -t buster-cran35//" \
+    "$SPARK_HOME/kubernetes/dockerfiles/spark/$2" > "$WORKDIR/Dockerfile-$1"
+  docker build --build-arg "base_img=spark:$INSTALLED_SPARK_FULL_VERSION" \
+    -t "$1:$INSTALLED_SPARK_FULL_VERSION" -f "$WORKDIR/Dockerfile-$1" "$SPARK_HOME"
+}
+
+buildSparkImage spark Dockerfile
 
 if [ "$1" = "scala" ]; then
   cp "$K8DIR/Dockerfile-Scala" "$WORKDIR"
@@ -53,6 +78,7 @@ if [ "$1" = "scala" ]; then
 fi
 
 if [ "$1" = "python" ]; then
+  buildSparkImage spark-py bindings/python/Dockerfile
   cp "$K8DIR/Dockerfile-Python" "$WORKDIR"
   echo "Building Docker Image for PySparkling(Python) ..."
   cp "$PY_ZIP_FILE" "$WORKDIR"
@@ -62,15 +88,14 @@ if [ "$1" = "python" ]; then
 fi
 
 if [ "$1" = "r" ]; then
+  buildSparkImage spark-r bindings/R/Dockerfile
   cp "$K8DIR/Dockerfile-R" "$WORKDIR"
   echo "Building Docker Image for RSparkling(R) ..."
   cp "$TOPDIR/rsparkling_$VERSION.tar.gz" "$WORKDIR"
-  # Enable build Kubernetes images for nightlies. We build nightlies against specific H2O branches and in that
-  # case, the name of H2O is always bleeding_edge
   if [ "${H2O_NAME}" = "bleeding_edge" ]; then
     cp "$H2O_HOME/h2o-r/h2o_${H2O_VERSION}.99999.tar.gz" "$WORKDIR/h2o.tar.gz"
   else
-    curl "http://h2o-release.s3.amazonaws.com/h2o/rel-${H2O_NAME}/${H2O_BUILD}/R/src/contrib/h2o_${H2O_VERSION}.${H2O_BUILD}.tar.gz" --output "$WORKDIR/h2o.tar.gz"
+    curl -fsSL --retry 5 "$H2O_URL/R/src/contrib/h2o_${H2O_VERSION}.${H2O_BUILD}.tar.gz" --output "$WORKDIR/h2o.tar.gz"
   fi
   cp "$FAT_JAR_FILE" "$WORKDIR"
   cp -R "$TOPDIR/kubernetes/r/" "$WORKDIR/r"

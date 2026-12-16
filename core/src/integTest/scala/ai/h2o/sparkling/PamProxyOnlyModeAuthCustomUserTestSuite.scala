@@ -55,8 +55,8 @@ class PamProxyOnlyModeAuthCustomUserTestSuite extends FunSuite with SharedH2OTes
     val conf = hc.getConf
     conf.setH2OCluster(hc.flowIp, hc.flowPort)
     conf.setPamLoginDisabled() // Disabling Pam to avoid credentials generation
-    conf.setUserName("jenkins")
-    conf.setPassword("jenkins")
+    conf.setUserName("testuser")
+    conf.setPassword("testuser")
     val thrown = intercept[RestApiUnauthorisedException](RestApiUtils.getPingInfo(conf))
 
     assert(thrown.getMessage.contains("Login name does not match cluster owner name"))

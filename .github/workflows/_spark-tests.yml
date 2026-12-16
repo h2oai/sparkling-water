@@ -1,6 +1,6 @@
 name: Spark tests
 
-# Called by ci.yml. Tests one Spark version.
+# Called by ci.yml and nightly.yml. Tests one Spark version.
 
 on:
   workflow_call:
@@ -10,9 +10,17 @@ on:
         type: string
         required: true
       full:
-        description: Test both H2O backends and every supported Python
+        description: Test every supported Python, not just the oldest and newest
         type: boolean
         required: true
+      backends:
+        description: H2O backends to test, as a JSON list
+        type: string
+        default: '["internal", "external"]'
+      h2o:
+        description: Published H2O build to test against, for example rel-3.46.0/12. Empty means gradle.properties.
+        type: string
+        default: ""
     secrets:
       DRIVERLESS_AI_LICENSE_KEY:
         description: Turns on the MOJO pipeline tests. Fork pull requests never get it.
@@ -37,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        backend: ${{ fromJSON(inputs.full && '["internal", "external"]' || '["internal"]') }}
+        backend: ${{ fromJSON(inputs.backends) }}
     env:
       BACKEND: ${{ matrix.backend }}
       DRIVERLESS_AI_LICENSE_KEY: ${{ secrets.DRIVERLESS_AI_LICENSE_KEY }}
@@ -46,6 +54,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Switch to the chosen H2O build
+        if: inputs.h2o != ''
+        env:
+          H2O: ${{ inputs.h2o }}
+        run: bash .github/scripts/use_h2o.sh "$H2O"
 
       - name: Set up build tools
         uses: ./.github/actions/setup-build
@@ -109,7 +123,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        backend: ${{ fromJSON(inputs.full && '["internal", "external"]' || '["internal"]') }}
+        backend: ${{ fromJSON(inputs.backends) }}
     env:
       BACKEND: ${{ matrix.backend }}
       DRIVERLESS_AI_LICENSE_KEY: ${{ secrets.DRIVERLESS_AI_LICENSE_KEY }}
@@ -118,6 +132,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Switch to the chosen H2O build
+        if: inputs.h2o != ''
+        env:
+          H2O: ${{ inputs.h2o }}
+        run: bash .github/scripts/use_h2o.sh "$H2O"
 
       - name: Choose the Python versions
         id: python
@@ -181,7 +201,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        backend: ${{ fromJSON(inputs.full && '["internal", "external"]' || '["internal"]') }}
+        backend: ${{ fromJSON(inputs.backends) }}
     env:
       BACKEND: ${{ matrix.backend }}
     steps:
@@ -189,6 +209,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Switch to the chosen H2O build
+        if: inputs.h2o != ''
+        env:
+          H2O: ${{ inputs.h2o }}
+        run: bash .github/scripts/use_h2o.sh "$H2O"
 
       - name: Set up build tools
         uses: ./.github/actions/setup-build

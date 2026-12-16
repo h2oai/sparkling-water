@@ -7,6 +7,7 @@ module "emr_security" {
 
   aws_access_key = var.aws_access_key
   aws_secret_key = var.aws_secret_key
+  aws_session_token = var.aws_session_token
   aws_region = var.aws_region
 
   aws_vpc_id = var.aws_vpc_id
@@ -18,6 +19,7 @@ module "emr_benchmarks_deployment" {
 
   aws_access_key = var.aws_access_key
   aws_secret_key = var.aws_secret_key
+  aws_session_token = var.aws_session_token
   aws_region = var.aws_region
   aws_ssh_public_key = var.aws_ssh_public_key
 

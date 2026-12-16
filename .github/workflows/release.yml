@@ -1,0 +1,291 @@
+name: Release
+run-name: >-
+  ${{ github.event_name == 'pull_request' && format('PR #{0} (dry run)', github.event.pull_request.number)
+  || format('{0}{1}', github.ref_name, inputs.dry_run && ' (dry run)' || '') }}
+
+# Run it by hand on a rel-3.* branch. By default it's a dry run, which builds and checks everything but publishes
+# nothing. Pull requests that change the release files get a dry run for the default Spark version.
+# The secrets it needs are listed in README.md in this folder.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Dry run (publish nothing)
+        type: boolean
+        default: true
+      spark:
+        description: Spark versions to release, separated by spaces. Leave empty for all.
+        default: ""
+      h2o_upgraded:
+        description: H2O was upgraded in this release (sets the next version number)
+        type: boolean
+        default: true
+      maven:
+        description: Publish to Maven Central
+        type: boolean
+        default: true
+      s3:
+        description: Publish to the S3 download site
+        type: boolean
+        default: true
+      pypi:
+        description: Publish to PyPI
+        type: boolean
+        default: true
+      conda:
+        description: Publish to Anaconda
+        type: boolean
+        default: true
+      docker:
+        description: Publish to Docker Hub
+        type: boolean
+        default: true
+      github:
+        description: Tag the release and set the next version
+        type: boolean
+        default: true
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - .github/actions/build-dist/**
+      - .github/scripts/docker_images.sh
+      - .github/scripts/publish_*.sh
+      - .github/scripts/release_*.sh
+      - .github/scripts/signing_key.sh
+      - .github/scripts/spark_versions.sh
+      - bin/build-kubernetes-images.sh
+      - dist/**
+      - gradle/publish.gradle
+      - kubernetes/build.gradle
+      - py*/conda/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DRY_RUN: ${{ github.event_name == 'pull_request' || inputs.dry_run }}
+  BRANCH_NAME: ${{ github.ref_name }}
+
+jobs:
+  prepare:
+    name: Check the version and secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      next: ${{ steps.plan.outputs.next }}
+      spark: ${{ steps.plan.outputs.spark }}
+      docker_spark: ${{ steps.plan.outputs.docker_spark }}
+      dry_run: ${{ env.DRY_RUN }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the version and secrets
+        id: plan
+        env:
+          SPARK_INPUT: ${{ github.event_name == 'pull_request' && '3.5' || inputs.spark }}
+          H2O_UPGRADED: ${{ github.event_name == 'pull_request' || inputs.h2o_upgraded }}
+          PUBLISH_MAVEN: ${{ github.event_name == 'pull_request' || inputs.maven }}
+          PUBLISH_S3: ${{ github.event_name == 'pull_request' || inputs.s3 }}
+          PUBLISH_CONDA: ${{ github.event_name == 'pull_request' || inputs.conda }}
+          PUBLISH_DOCKER: ${{ github.event_name == 'pull_request' || inputs.docker }}
+          PUBLISH_GITHUB: ${{ github.event_name == 'pull_request' || inputs.github }}
+          HAS_MAVEN: >-
+            ${{ secrets.CENTRAL_PORTAL_BEARER_TOKEN != '' && secrets.RELEASE_GRADLE_PROPERTIES != ''
+            && secrets.RELEASE_SECRET_KEY_RING != '' }}
+          HAS_S3: ${{ secrets.GH_OIDC_ROLE_SHARED_SERVICES_PROD != '' }}
+          HAS_CONDA: ${{ secrets.ANACONDA_USERNAME != '' && secrets.ANACONDA_PASSWORD != '' }}
+          HAS_DOCKER: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_PASSWORD != '' }}
+        run: bash .github/scripts/release_plan.sh
+
+  build:
+    name: Build (Spark ${{ matrix.spark }})
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      matrix:
+        spark: ${{ fromJSON(needs.prepare.outputs.spark) }}
+    env:
+      SPARK: ${{ matrix.spark }}
+      VERSION: ${{ needs.prepare.outputs.version }}-${{ matrix.spark }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the distribution
+        uses: ./.github/actions/build-dist
+        with:
+          spark-version: ${{ matrix.spark }}
+          version: ${{ env.VERSION }}
+          release: "true"
+          gradle-properties: ${{ github.event_name != 'pull_request' && secrets.RELEASE_GRADLE_PROPERTIES || '' }}
+          secret-key-ring: ${{ github.event_name != 'pull_request' && secrets.RELEASE_SECRET_KEY_RING || '' }}
+
+      - name: Build and check the PyPI, Conda and Maven Central packages
+        run: bash .github/scripts/release_packages.sh
+
+      - name: Upload the distribution
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: dist-spark-${{ matrix.spark }}
+          path: dist/build/dist/
+          compression-level: 1
+          retention-days: 7
+
+      - name: Upload the packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: packages-spark-${{ matrix.spark }}
+          path: packages/
+          compression-level: 0
+          retention-days: 7
+
+  docker:
+    name: Docker images (Spark ${{ matrix.spark }})
+    needs: [prepare, build]
+    if: >-
+      needs.prepare.outputs.docker_spark != '[]'
+      && (needs.prepare.outputs.dry_run == 'true' || inputs.docker)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment: ${{ needs.prepare.outputs.dry_run == 'false' && 'release' || '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        spark: ${{ fromJSON(needs.prepare.outputs.docker_spark) }}
+    env:
+      SPARK: ${{ matrix.spark }}
+      VERSION: ${{ needs.prepare.outputs.version }}-${{ matrix.spark }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Spark
+        uses: ./.github/actions/setup-spark
+        with:
+          spark-version: ${{ matrix.spark }}
+
+      - name: Download the distribution
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: dist-spark-${{ matrix.spark }}
+          path: download
+
+      - name: Log in to Docker Hub
+        if: needs.prepare.outputs.dry_run == 'false'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_PASSWORD }}
+
+      - name: Build the images, and push them unless it's a dry run
+        env:
+          PUSH: ${{ needs.prepare.outputs.dry_run == 'false' }}
+        run: |
+          unzip -q "download/sparkling-water-$VERSION.zip"
+          bash .github/scripts/docker_images.sh "sparkling-water-$VERSION" "$VERSION" "$SPARK" "$VERSION" "latest-$SPARK"
+
+  publish:
+    name: Publish (Spark ${{ matrix.spark }})
+    needs: [prepare, build, docker]
+    if: ${{ !failure() && !cancelled() && needs.prepare.outputs.dry_run == 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        spark: ${{ fromJSON(needs.prepare.outputs.spark) }}
+    env:
+      SPARK: ${{ matrix.spark }}
+      VERSION: ${{ needs.prepare.outputs.version }}-${{ matrix.spark }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the distribution and packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: "*-spark-${{ matrix.spark }}"
+
+      - name: Log in to AWS
+        if: inputs.s3
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739  # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.GH_OIDC_ROLE_SHARED_SERVICES_PROD }}
+          aws-region: us-east-1
+
+      - name: Publish to S3
+        if: inputs.s3
+        run: bash .github/scripts/publish_s3.sh "dist-spark-$SPARK" "$SPARK" "$VERSION" "$(cat "packages-spark-$SPARK/s3path")"
+
+      # Needs no token. PyPI trusts this workflow and environment.
+      - name: Publish to PyPI
+        if: inputs.pypi
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
+        with:
+          packages-dir: packages-spark-${{ matrix.spark }}/pypi
+          skip-existing: true
+
+      - name: Publish to Anaconda
+        if: inputs.conda
+        env:
+          ANACONDA_USERNAME: ${{ secrets.ANACONDA_USERNAME }}
+          ANACONDA_PASSWORD: ${{ secrets.ANACONDA_PASSWORD }}
+        run: |
+          "$CONDA/bin/conda" create --yes --quiet --prefix "$RUNNER_TEMP/anaconda" \
+            --override-channels --channel conda-forge anaconda-client
+          export PATH="$RUNNER_TEMP/anaconda/bin:$PATH"
+          anaconda login --username "$ANACONDA_USERNAME" --password "$ANACONDA_PASSWORD" \
+            --hostname "github-$GITHUB_RUN_ID-$SPARK" < <(yes)
+          anaconda upload --user h2oai --force "packages-spark-$SPARK"/conda/*
+          anaconda logout
+
+      # Last, because a second upload can't replace the first one.
+      - name: Upload to Maven Central
+        if: inputs.maven
+        env:
+          CENTRAL_PORTAL_BEARER_TOKEN: ${{ secrets.CENTRAL_PORTAL_BEARER_TOKEN }}
+        run: |
+          bash .github/scripts/publish_maven_central.sh \
+            "packages-spark-$SPARK/maven-central-$VERSION.zip" "sparkling-water-$VERSION"
+
+  tag:
+    name: Tag the release
+    needs: [prepare, build, docker, publish]
+    if: ${{ !failure() && !cancelled() && (needs.prepare.outputs.dry_run == 'true' || inputs.github) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Tag the release and set the next version
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          NEXT: ${{ needs.prepare.outputs.next }}
+        run: bash .github/scripts/release_tag.sh

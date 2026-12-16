@@ -63,8 +63,8 @@ class PamProxyOnlyModeAuthTestSuite extends FunSuite with SharedH2OTestContext {
     val conf = hc.getConf
     conf.setH2OCluster(hc.flowIp, hc.flowPort)
     conf.setProxyLoginOnlyDisabled() // Disabling to avoid credentials generation
-    conf.setUserName("jenkins")
-    conf.setPassword("jenkins")
+    conf.setUserName("testuser")
+    conf.setPassword("testuser")
     RestApiUtils.getPingInfo(conf)
   }
 
@@ -72,7 +72,7 @@ class PamProxyOnlyModeAuthTestSuite extends FunSuite with SharedH2OTestContext {
     val conf = hc.getConf
     conf.setH2OCluster(hc.flowIp, hc.flowPort)
     conf.setProxyLoginOnlyDisabled() // Disabling to avoid credentials generation
-    conf.setUserName("jenkins")
+    conf.setUserName("testuser")
     conf.setPassword("invalid")
     intercept[RestApiUnauthorisedException](RestApiUtils.getPingInfo(conf))
   }

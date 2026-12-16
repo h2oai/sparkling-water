@@ -1,0 +1,169 @@
+name: Nightly
+run-name: >-
+  ${{ github.event_name == 'pull_request' && format('PR #{0} (dry run)', github.event.pull_request.number)
+  || format('{0} ({1})', github.ref_name, github.event_name) }}
+
+# Runs the full tests against a published H2O build, then publishes a nightly build to S3 and Docker Hub. The build is
+# testH2OBranch and testH2OBuild in gradle.properties. Run it by hand to try the newest build of another branch.
+# Scheduled runs stop early when neither H2O nor this branch has changed since the day before.
+
+on:
+  schedule:
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+    inputs:
+      h2o_branch:
+        description: H2O branch whose newest build to test, for example master. Leave empty for gradle.properties.
+        default: ""
+      spark:
+        description: Spark versions, separated by spaces. Leave empty for all.
+        default: ""
+      publish:
+        description: Publish the nightly build if the tests pass
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - .github/workflows/nightly.yml
+      - .github/scripts/nightly_*.sh
+      - .github/scripts/use_h2o.sh
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  prepare:
+    name: Find the H2O build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      h2o: ${{ steps.plan.outputs.h2o }}
+      h2o_version: ${{ steps.plan.outputs.h2o_version }}
+      backends: ${{ steps.plan.outputs.backends }}
+      publish: ${{ steps.plan.outputs.publish }}
+      spark: ${{ steps.plan.outputs.spark }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Find the H2O build
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          H2O_BRANCH: ${{ inputs.h2o_branch }}
+          SPARK_INPUT: ${{ inputs.spark }}
+          PUBLISH_INPUT: ${{ inputs.publish }}
+          HAS_S3: >-
+            ${{ secrets.GH_OIDC_ROLE_SHARED_SERVICES_PROD != '' && secrets.RELEASE_GRADLE_PROPERTIES != ''
+            && secrets.RELEASE_SECRET_KEY_RING != '' }}
+          HAS_DOCKER: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_PASSWORD != '' }}
+        run: bash .github/scripts/nightly_plan.sh
+
+  test:
+    name: Spark ${{ matrix.spark }}, H2O ${{ needs.prepare.outputs.h2o_version }}
+    needs: prepare
+    if: needs.prepare.outputs.run == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        spark: ${{ fromJSON(needs.prepare.outputs.spark) }}
+    uses: ./.github/workflows/_spark-tests.yml
+    with:
+      spark: ${{ matrix.spark }}
+      full: ${{ github.event_name != 'pull_request' }}
+      backends: ${{ needs.prepare.outputs.backends }}
+      h2o: ${{ needs.prepare.outputs.h2o }}
+    secrets:
+      DRIVERLESS_AI_LICENSE_KEY: ${{ secrets.DRIVERLESS_AI_LICENSE_KEY }}
+
+  # Only when every test passed. On a pull request it builds everything but publishes nothing.
+  publish:
+    name: Nightly build (Spark ${{ matrix.spark }})
+    needs: [prepare, test]
+    if: needs.prepare.outputs.publish == 'true' || github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        spark: ${{ fromJSON(needs.prepare.outputs.spark) }}
+    env:
+      SPARK: ${{ matrix.spark }}
+      H2O: ${{ needs.prepare.outputs.h2o }}
+      PUBLISH: ${{ needs.prepare.outputs.publish }}
+      BRANCH_NAME: ${{ github.ref_name }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 8 (Temurin)
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "8"
+
+      - name: Switch to the chosen H2O build and choose the nightly version
+        id: version
+        run: |
+          bash .github/scripts/use_h2o.sh "$H2O"
+          s3_path=$(./gradlew -q s3path "-Pspark=$SPARK" -PisNightlyBuild=true | tail -n 1)
+          {
+            echo "s3_path=$s3_path"
+            echo "version=$(bash .github/scripts/nightly_version.sh "$SPARK" "$s3_path")"
+          } | tee -a "$GITHUB_OUTPUT"
+
+      - name: Build the distribution
+        uses: ./.github/actions/build-dist
+        with:
+          spark-version: ${{ matrix.spark }}
+          version: ${{ steps.version.outputs.version }}
+          nightly: "true"
+          release: "true"
+          gradle-properties: ${{ github.event_name != 'pull_request' && secrets.RELEASE_GRADLE_PROPERTIES || '' }}
+          secret-key-ring: ${{ github.event_name != 'pull_request' && secrets.RELEASE_SECRET_KEY_RING || '' }}
+
+      - name: Log in to AWS
+        if: env.PUBLISH == 'true'
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739  # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.GH_OIDC_ROLE_SHARED_SERVICES_PROD }}
+          aws-region: us-east-1
+
+      - name: Publish to S3
+        if: env.PUBLISH == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          S3_PATH: ${{ steps.version.outputs.s3_path }}
+        run: bash .github/scripts/publish_s3.sh dist/build/dist "$SPARK" "$VERSION" "$S3_PATH"
+
+      - name: Log in to Docker Hub
+        if: env.PUBLISH == 'true' && matrix.spark != '2.3'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_PASSWORD }}
+
+      - name: Build the Docker images, and push them unless it's a dry run
+        if: matrix.spark != '2.3'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          PUSH: ${{ env.PUBLISH }}
+        run: |
+          bash .github/scripts/docker_images.sh "dist/build/zip/sparkling-water-$VERSION" "$VERSION" "$SPARK" \
+            "latest-nightly-${BRANCH_NAME//\//-}-$SPARK"

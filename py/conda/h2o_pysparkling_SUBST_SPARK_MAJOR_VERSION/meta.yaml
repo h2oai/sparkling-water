@@ -5,21 +5,23 @@ package:
 source:
   path: ../../pkg
 
+build:
+  noarch: python
+  script: "{{ PYTHON }} -m pip install . --no-deps --no-build-isolation -vv"
+
 requirements:
-  build:
-    - python
-    - pip >=9.0.1
-    - setuptools
-    - tabulate >=0.7.5
-    - requests >=2.10
+  host:
+    - python >=SUBST_MIN_SUPPORTED_PYTHON
+    - pip
+    - setuptools >=59.6.0
 
   run:
-    - python
-    - future >=0.15.2
+    - python >=SUBST_MIN_SUPPORTED_PYTHON
     - tabulate >=0.7.5
     - requests >=2.10
+    - future >=0.15.2
 
 about:
   home: https://github.com/h2oai/sparkling-water.git
-  license: Apache License Version 2.0
+  license: Apache-2.0
   license_family: Apache

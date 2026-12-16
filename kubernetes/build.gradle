@@ -23,16 +23,20 @@ ext {
 
 task createExternalBackendDockerfile(type: Dockerfile) {
   destFile = outputFileExternalBackend
-  if (h2oMajorName == "bleeding_edge") {
-    from "openjdk:11"
+  if (h2oMajorName == "bleeding_edge" || isNightlyBuild.toBoolean()) {
+    from "eclipse-temurin:11-jre-jammy"
     runCommand "mkdir -p /opt/h2oai/h2o-3/"
     copyFile("h2o.jar", "/opt/h2oai/h2o-3/")
   } else {
     from "h2oai/h2o-open-source-k8s:${h2oMajorVersion}.${h2oBuild}"
   }
   copyFile("sparkling-water-assembly-extensions_${scalaBaseVersion}-${version}-all.jar", "/opt/h2oai/h2o-3/")
+  // h2o.jar opens these packages itself, but only when it's started with -jar. H2O needs them on Java 17.
   defaultCommand(
     "java",
+    "--add-opens=java.base/java.lang=ALL-UNNAMED",
+    "--add-opens=java.base/java.util=ALL-UNNAMED",
+    "--add-opens=java.base/java.lang.reflect=ALL-UNNAMED",
     "-cp",
     "/opt/h2oai/h2o-3/sparkling-water-assembly-extensions_${scalaBaseVersion}-${version}-all.jar:/opt/h2oai/h2o-3/h2o.jar",
     "-XX:+UseContainerSupport",
@@ -60,16 +64,14 @@ task createRDockerfile(type: Dockerfile) {
   } else {
     runCommand "apk add libc-dev linux-headers g++ libxml2-dev"
   }
+  // sparklyr 1.8.4 and dbplyr 2.4 are the versions the RSparkling tests use
   runCommand """\\
-                R -e 'install.packages("xml2", repos = "http://cran.us.r-project.org")' && \\
-                R -e 'install.packages("openssl", repos = "http://cran.us.r-project.org")' && \\
-                R -e 'install.packages("httr", repos = "http://cran.us.r-project.org")' && \\
-                R -e 'install.packages("bitops", repos = "http://cran.us.r-project.org")' && \\
-                R -e 'install.packages("RCurl", repos = "http://cran.us.r-project.org")' && \\
-                R -e 'install.packages("jsonlite", repos = "http://cran.us.r-project.org")' && \\
-                R -e 'install.packages("testthat", repos = "http://cran.us.r-project.org")' && \\
-                R -e 'install.packages("dbplyr", repos = "http://cran.us.r-project.org")' && \\
-                R -e 'install.packages("sparklyr", repos = "http://cran.us.r-project.org")'
+                R -e 'options(Ncpus = 4, HTTPUserAgent = sprintf("R/%s R (%s)", getRversion(), paste(getRversion(), R.version["platform"], R.version["arch"], R.version["os"])))' \\
+                  -e 'snapshot <- function(date) paste0("https://packagemanager.posit.co/cran/__linux__/jammy/", date)' \\
+                  -e 'packages <- c("xml2", "openssl", "httr", "bitops", "RCurl", "jsonlite", "testthat", "dbplyr", "sparklyr")' \\
+                  -e 'install.packages(packages, repos = snapshot("2024-06-03"))' \\
+                  -e 'install.packages(c("dbplyr", "sparklyr"), repos = snapshot("2024-02-15"))' \\
+                  -e 'stopifnot(packages %in% rownames(installed.packages()))'
                 """
   copyFile("h2o.tar.gz", "/opt/spark/R/lib/h2o.tar.gz")
   runCommand "cd /opt/spark/R/lib && R CMD INSTALL h2o.tar.gz"
@@ -97,10 +99,8 @@ task createPythonDockerfile(type: Dockerfile) {
   }
   copyFile("h2o_pysparkling_${sparkMajorVersion}-${version}.zip", "/opt/spark/pyspark/python/lib/h2o_pysparkling_${sparkMajorVersion}-${version}.zip")
   runCommand "pip3 install /opt/spark/pyspark/python/lib/h2o_pysparkling_${sparkMajorVersion}-${version}.zip"
-  runCommand "pip install /opt/spark/pyspark/python/lib/h2o_pysparkling_${sparkMajorVersion}-${version}.zip"
   if (VersionNumber.parse(sparkVersion) >= VersionNumber.parse("2.4.5")) {
-    runCommand "pip install numpy"
-    runCommand "pip3 install numpy"
+    runCommand "pip3 install 'numpy<2'"
   } else {
     runCommand """\\
                 apk add build-base python-dev && \\
