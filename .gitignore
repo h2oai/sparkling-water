@@ -57,10 +57,6 @@ py/__pycache__/
 
 # Terraform
 
-ci/aws/terraform/modules/jenkins/.terraform/
-ci/aws/terraform/modules/network/.terraform/
-ci/aws/terraform/modules/ecr/.terraform/
-ci/aws/terraform/.terraform/
 
 templates/src/terraform/aws/.terraform/
 templates/src/terraform/aws/.terraform.tfstate.lock.info
@@ -80,8 +76,6 @@ templates/src/terraform/aws/modules/network/.terraform.tfstate.lock.info
 templates/src/terraform/aws/modules/network/terraform.tfstate
 templates/src/terraform/aws/modules/network/*.tfvars
 templates/src/terraform/aws/modules/network/terraform.tfstate.backup
-
-jenkins/docker/regular-tests/Dockerfile
 
 # Generated code and documentation
 src-gen/

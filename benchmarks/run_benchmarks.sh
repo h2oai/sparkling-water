@@ -53,6 +53,10 @@ if [ -z "$run_local_internal" ]; then
     run_local_internal="true"
 fi
 
+# The results are in a private bucket
+export AWS_ACCESS_KEY_ID="$aws_access_key"
+export AWS_SECRET_ACCESS_KEY="$aws_secret_key"
+
 cd "$(dirname "$0")"
 script_path=$(pwd)
 cd build/terraform/aws
@@ -62,6 +66,7 @@ echo "Creating new cluster..."
 output_block=$(terraform apply \
     -var "aws_access_key=$aws_access_key" \
     -var "aws_secret_key=$aws_secret_key" \
+    -var "aws_session_token=$AWS_SESSION_TOKEN" \
     -var "aws_ssh_public_key=$aws_ssh_public_key" \
     -var "aws_instance_type=$aws_instance_type" \
     -var "aws_core_instance_count=$aws_core_instance_count" \
@@ -90,7 +95,7 @@ if [ "$outputs_header" == "Outputs:" ]; then
     polling_step=5
     current_timeout="$timeout"
     printf 'Executing benchmarks...'
-    until $(curl --output /dev/null --silent --head --fail "$finished_file_url"); do
+    until aws s3 ls "$finished_file_url" > /dev/null; do
         printf '.'
         sleep "$polling_step"
         current_timeout=$(expr $current_timeout - $polling_step)
@@ -104,7 +109,7 @@ if [ "$outputs_header" == "Outputs:" ]; then
     if [ "$current_timeout" -gt 0 ]; then
         cd "$script_path"
         mkdir output
-        curl "$results_url" --output output/results.tar.gz
+        aws s3 cp "$results_url" output/results.tar.gz
         tar -zxvf output/results.tar.gz -C output
         rm output/results.tar.gz
     fi
@@ -117,6 +122,7 @@ cd build/terraform/aws
 terraform destroy \
     -var "aws_access_key=$aws_access_key" \
     -var "aws_secret_key=$aws_secret_key" \
+    -var "aws_session_token=$AWS_SESSION_TOKEN" \
     -var "aws_ssh_public_key=$aws_ssh_public_key" \
     -var "aws_vpc_id=$aws_vpc" \
     -var "aws_subnet_id=$aws_subnet" \

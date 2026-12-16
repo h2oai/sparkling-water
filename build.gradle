@@ -14,7 +14,6 @@ buildscript {
   dependencies {
     classpath 'com.bmuschko:gradle-docker-plugin:6.7.0'
     classpath 'gradle.plugin.com.github.johnrengelman:shadow:7.1.2'
-    classpath 'net.researchgate:gradle-release:3.0.0'
     classpath 'kr.motd.gradle:sphinx-gradle-plugin:2.10.1'
     classpath 'ru.vyarus:gradle-use-python-plugin:2.3.0'
     classpath 'com.github.jk1:gradle-license-report:2.0'
@@ -23,11 +22,6 @@ buildscript {
 }
 
 apply plugin: 'base'
-
-// For multiproject setup we have to apply release plugin here (we share same release number cross all modules)
-if (project.hasProperty("doRelease")) {
-  apply from: 'gradle/release.gradle'
-}
 
 //
 // Common configuration
@@ -172,9 +166,9 @@ configure(subprojects) { project ->
       url "https://oss.sonatype.org/content/repositories/releases/"
     }
 
-    // Snapshot repository of H2O builds
+    // Repository of H2O builds
     maven {
-      url "https://h2o-release.s3.amazonaws.com/h2o/master/$h2oBuild/maven/repo/"
+      url "https://h2o-release.s3.amazonaws.com/h2o/${h2oMajorName == "master" ? "master" : "rel-$h2oMajorName"}/$h2oBuild/maven/repo/"
     }
 
     if (sparkVersion.endsWith("-SNAPSHOT")) {
@@ -233,7 +227,7 @@ configure(subprojects) { project ->
 
 spotless {
   format 'misc', {
-    target 'bin/*.sh', '.gitignore', '*.properties', 'gradle/publish/*.*'
+    target 'bin/*.sh', '.gitignore', '*.properties'
     trimTrailingWhitespace()
     endWithNewline()
   }
@@ -244,29 +238,4 @@ clean.doFirst {
   delete file("h2ologs/")
   delete file("null/")
   delete file("metastore_db/")
-}
-
-def createStagingId(def username, def password) {
-  def proc = ['./createStagingId.sh', username, password].execute([], file("${rootDir.toString()}/gradle/publish"))
-  return proc.text
-}
-
-def uploadFiles(def username, def password, def repoDir, def stagingId) {
-  def proc = ['./uploadToNexus.sh'
-    , username, password, repoDir, stagingId].execute([], file("${rootDir.toString()}/gradle/publish"))
-  proc.waitFor()
-}
-
-def closeBucket(def username, def password, def stagingId) {
-  def proc = ['./closeBucket.sh'
-    , username, password, stagingId].execute([], file("${rootDir.toString()}/gradle/publish"))
-  proc.waitFor()
-}
-
-task publishToNexus {
-  doLast {
-    def stagingId = createStagingId(project.findProperty('nexusUsername'), project.findProperty('nexusPassword')).replace('\n', '')
-    uploadFiles(project.findProperty('nexusUsername'), project.findProperty('nexusPassword'), "${rootDir}/dist/build/dist/maven/repo", stagingId)
-    closeBucket(project.findProperty('nexusUsername'), project.findProperty('nexusPassword'), stagingId)
-  }
 }

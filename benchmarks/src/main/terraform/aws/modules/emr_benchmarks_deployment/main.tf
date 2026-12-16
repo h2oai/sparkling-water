@@ -5,6 +5,7 @@ provider "aws" {
   region = var.aws_region
   access_key = var.aws_access_key
   secret_key = var.aws_secret_key
+  token = var.aws_session_token
   version = "2.68"
 }
 
@@ -26,33 +27,18 @@ resource "aws_key_pair" "key" {
 }
 
 resource "aws_s3_bucket" "deployment_bucket" {
-  acl = "public-read"
   force_destroy = true
   tags = {
     Name= "SparklingWaterBenchmarksDeploymentBucket_${timestamp()}"
   }
 }
 
-resource "aws_s3_bucket_policy" "read_objects" {
+resource "aws_s3_bucket_public_access_block" "deployment_bucket" {
   bucket = aws_s3_bucket.deployment_bucket.id
-
-  policy = <<POLICY
-{
-  "Version": "2012-10-17",
-  "Id": "ReadObjectsPolicy",
-  "Statement": [
-    {
-      "Sid": "PublicReadForGetBucketObjects",
-      "Effect": "Allow",
-      "Principal": {
-        "AWS": "*"
-      },
-      "Action": "s3:GetObject",
-      "Resource": "arn:aws:s3:::${aws_s3_bucket.deployment_bucket.bucket}/public-read/*"
-    }
-  ]
-}
-POLICY
+  block_public_acls = true
+  block_public_policy = true
+  ignore_public_acls = true
+  restrict_public_buckets = true
 }
 
 resource "aws_s3_bucket_object" "assembly_jar" {
@@ -81,6 +67,7 @@ resource "aws_s3_bucket_object" "set_automatic_shutdown" {
   clusterId=$(cat /mnt/var/lib/info/job-flow.json | jq -r ".jobFlowId")
   export AWS_ACCESS_KEY_ID=${var.aws_access_key}
   export AWS_SECRET_ACCESS_KEY=${var.aws_secret_key}
+  export AWS_SESSION_TOKEN=${var.aws_session_token}
   export AWS_REGION=${var.aws_region}
   echo "aws emr terminate-clusters --cluster-ids $clusterId" | at now + ${var.aws_emr_timeout}
 
@@ -132,9 +119,9 @@ resource "aws_s3_bucket_object" "run_benchmarks_script" {
     runBenchmarks "local" "internal" "${var.benchmarks_driver_memory_gb}G" "${var.benchmarks_executor_memory_gb}G"
   fi
   tar -zcvf /home/hadoop/results.tar.gz -C /home/hadoop/results .
-  aws s3 cp /home/hadoop/results.tar.gz ${format("s3://%s/public-read/results.tar.gz", aws_s3_bucket.deployment_bucket.bucket)}
+  aws s3 cp /home/hadoop/results.tar.gz ${format("s3://%s/results.tar.gz", aws_s3_bucket.deployment_bucket.bucket)}
   touch /home/hadoop/finished
-  aws s3 cp /home/hadoop/finished ${format("s3://%s/public-read/finished", aws_s3_bucket.deployment_bucket.bucket)}
+  aws s3 cp /home/hadoop/finished ${format("s3://%s/finished", aws_s3_bucket.deployment_bucket.bucket)}
 
 EOF
 }

@@ -1,0 +1,120 @@
+name: Kubernetes tests
+run-name: >-
+  ${{ github.event_name == 'pull_request'
+  && format('PR #{0}: {1}', github.event.pull_request.number, github.event.pull_request.title)
+  || format('{0} ({1})', github.ref_name, github.event_name) }}
+
+# Builds the Docker images and runs Scala, Python and R on them in Minikube. Covers the internal backend and the
+# external one, started by hand and by Sparkling Water. Pull requests that change the images or the Kubernetes code
+# test the default Spark version. The weekly run tests every version that supports Kubernetes.
+
+on:
+  schedule:
+    - cron: "43 4 * * 2"
+  workflow_dispatch:
+    inputs:
+      spark:
+        description: Spark versions to test, separated by spaces. Leave empty for all.
+        default: ""
+  pull_request:
+    paths:
+      - .github/workflows/kubernetes.yml
+      - .github/actions/build-dist/**
+      - .github/scripts/docker_images.sh
+      - .github/scripts/kubernetes_tests.sh
+      - bin/build-kubernetes-images.sh
+      - core/src/main/scala/ai/h2o/sparkling/backend/external/K8s*
+      - kubernetes/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kubernetes-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  prepare:
+    name: Choose the Spark versions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      spark: ${{ steps.plan.outputs.spark }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Choose the Spark versions
+        id: plan
+        env:
+          SPARK_INPUT: ${{ inputs.spark }}
+        run: |
+          prop() { sed -n "s/^$1=//p" gradle.properties; }
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then SPARK_INPUT=$(prop spark); fi
+          bash .github/scripts/spark_versions.sh "${SPARK_INPUT:-$(prop supportedSparkVersions)}" \
+            "$(prop kubernetesSupportSinceSpark)" | sed 's/^/spark=/' | tee -a "$GITHUB_OUTPUT"
+
+  test:
+    name: Spark ${{ matrix.spark }}
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        spark: ${{ fromJSON(needs.prepare.outputs.spark) }}
+    env:
+      SPARK: ${{ matrix.spark }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the distribution
+        uses: ./.github/actions/build-dist
+        with:
+          spark-version: ${{ matrix.spark }}
+          r-packages: "true"
+
+      - name: Start Minikube
+        run: |
+          minikube start --driver=docker --cpus=max --memory=13g --wait=all
+          {
+            echo "DIST=$(echo "$PWD"/dist/build/zip/sparkling-water-*)"
+            echo "VERSION=$(basename dist/build/zip/sparkling-water-* | sed 's/^sparkling-water-//')"
+            echo "SPARK_VERSION=$(sed -n 's/^sparkVersion=//p' "gradle-spark$SPARK.properties")"
+          } | tee -a "$GITHUB_ENV"
+
+      - name: Build the images in Minikube
+        run: |
+          eval "$(minikube docker-env)"
+          bash .github/scripts/docker_images.sh "$DIST" "$VERSION" "$SPARK"
+          if [ "$SPARK" != 2.4 ]; then docker tag "sparkling-water-r:$VERSION" "sparkling-water:r-$VERSION"; fi
+
+      - name: Run the Scala tests
+        run: bash .github/scripts/kubernetes_tests.sh scala
+
+      - name: Run the Python tests
+        if: ${{ !cancelled() && matrix.spark != '2.4' }}
+        run: bash .github/scripts/kubernetes_tests.sh python
+
+      - name: Run the R tests
+        if: ${{ !cancelled() && matrix.spark != '2.4' }}
+        run: |
+          ./gradlew :sparkling-water-r:installH2ORPackage :sparkling-water-r:installRSparklingPackage "-Pspark=$SPARK"
+          bash .github/scripts/kubernetes_tests.sh r
+
+      - name: Upload the logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: kubernetes-spark-${{ matrix.spark }}
+          path: test-results/
+          retention-days: 14
