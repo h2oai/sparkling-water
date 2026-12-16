@@ -24,7 +24,8 @@ level=error
 problems=0
 problem() { echo "::$level::$1"; problems=$((problems + 1)); }
 
-for target in MAVEN S3 PYPI CONDA DOCKER; do
+# PyPI needs no secrets.
+for target in MAVEN S3 CONDA DOCKER; do
   publish="PUBLISH_$target" has="HAS_$target"
   if [ "${!publish}" = true ] && [ "${!has}" != true ]; then
     problem "The $target secrets are missing. See .github/workflows/README.md."

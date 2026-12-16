@@ -99,7 +99,6 @@ jobs:
           H2O_UPGRADED: ${{ github.event_name == 'pull_request' || inputs.h2o_upgraded }}
           PUBLISH_MAVEN: ${{ github.event_name == 'pull_request' || inputs.maven }}
           PUBLISH_S3: ${{ github.event_name == 'pull_request' || inputs.s3 }}
-          PUBLISH_PYPI: ${{ github.event_name == 'pull_request' || inputs.pypi }}
           PUBLISH_CONDA: ${{ github.event_name == 'pull_request' || inputs.conda }}
           PUBLISH_DOCKER: ${{ github.event_name == 'pull_request' || inputs.docker }}
           PUBLISH_GITHUB: ${{ github.event_name == 'pull_request' || inputs.github }}
@@ -107,7 +106,6 @@ jobs:
             ${{ secrets.CENTRAL_PORTAL_BEARER_TOKEN != '' && secrets.RELEASE_GRADLE_PROPERTIES != ''
             && secrets.RELEASE_SECRET_KEY_RING != '' }}
           HAS_S3: ${{ secrets.AWS_RELEASE_ROLE != '' }}
-          HAS_PYPI: ${{ secrets.PYPI_USERNAME != '' && secrets.PYPI_PASSWORD != '' }}
           HAS_CONDA: ${{ secrets.ANACONDA_USERNAME != '' && secrets.ANACONDA_PASSWORD != '' }}
           HAS_DOCKER: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_PASSWORD != '' }}
         run: bash .github/scripts/release_plan.sh
@@ -243,12 +241,13 @@ jobs:
         if: inputs.s3
         run: bash .github/scripts/publish_s3.sh "dist-spark-$SPARK" "$SPARK" "$VERSION" "$(cat "packages-spark-$SPARK/s3path")"
 
+      # Needs no token. PyPI trusts this workflow and environment.
       - name: Publish to PyPI
         if: inputs.pypi
-        env:
-          TWINE_USERNAME: ${{ secrets.PYPI_USERNAME }}
-          TWINE_PASSWORD: ${{ secrets.PYPI_PASSWORD }}
-        run: pipx run twine upload --non-interactive --skip-existing "packages-spark-$SPARK"/pypi/*
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
+        with:
+          packages-dir: packages-spark-${{ matrix.spark }}/pypi
+          skip-existing: true
 
       - name: Publish to Anaconda
         if: inputs.conda

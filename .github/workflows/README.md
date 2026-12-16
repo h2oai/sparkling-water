@@ -34,7 +34,6 @@ except for a release, which stops before it builds anything.
 | `RELEASE_SECRET_KEY_RING` | The release key ring (`secring.gpg`), base64 |
 | `CENTRAL_PORTAL_BEARER_TOKEN` | Maven Central. The base64 of `username:password` from a Central Portal user token. |
 | `AWS_RELEASE_ROLE` | ARN of the IAM role that can write to `s3://h2o-release/sparkling-water/` |
-| `PYPI_USERNAME`, `PYPI_PASSWORD` | PyPI. With an API token, the username is `__token__`. |
 | `ANACONDA_USERNAME`, `ANACONDA_PASSWORD` | Anaconda |
 | `DOCKERHUB_USERNAME`, `DOCKERHUB_PASSWORD` | Docker Hub |
 | `DATABRICKS_HOST`, `DATABRICKS_TOKEN` | Databricks tests |
@@ -44,6 +43,10 @@ except for a release, which stops before it builds anything.
 | --- | --- |
 | `BENCHMARKS_AWS_VPC`, `BENCHMARKS_AWS_SUBNET` | Network for the benchmark cluster, in `us-west-2` |
 | `DATABRICKS_NODE_TYPE` | Optional. Databricks instance type, `m5.large` by default. |
+
+PyPI needs no secret. Each `h2o-pysparkling-<spark>` and `h2o-pysparkling-scoring-<spark>` project on PyPI needs a
+trusted publisher with the owner `h2oai`, the repository `sparkling-water`, the workflow `release.yml` and the
+environment `release`. Add one before the first release for a new Spark version.
 
 Both AWS roles are assumed through GitHub's OIDC provider, so no AWS keys are stored here. Publishing jobs use the
 `release` environment. Add required reviewers to it if a release should need approval.
