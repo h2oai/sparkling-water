@@ -22,3 +22,11 @@ Verify: `./gradlew build -x check` and `dist` at the new version; `getS3Path()` 
 ## Note 2026-12-16T21:08:09Z
 
 Done on branch mm/chore/release-prep-3.46.0.11. Decisions: release job uses conda env sw_env_python3.11 (exists in CI image 84; pythonEnvironments left as-is because it describes that image and changing it needs an image rebuild + dockerImageVersion bump). openjdk:11-jre-slim-buster is 404 on Docker Hub and CI image rewrites Spark's Dockerfile to openjdk, so build-kubernetes-images.sh now builds the JVM image from a copy pinned to eclipse-temurin:11-jre-jammy (not built locally: no Docker). EMR default emr-7.0.0 (Spark 3.5.0, AWS release notes); EMR 7 defaults to Java 17, so templates add spark-defaults executorEnv/appMasterEnv JAVA_HOME per AWS docs; not run on EMR. updateChangeLog param + empty prepareReleaseNotes stage removed; changelog is manual. CHANGELOG entry says (unreleased): set the date at release (R.4g). s3path verified in a throwaway clone: '' on rel-3.46, 'mm-refactoring/' here.
+
+## Note 2026-12-17T00:20:34Z
+
+EMR test 2026-12-16 (account 017820685726, DeveloperAccess): not run. Template: unpinned AWS provider (6.75) rejects enable_classiclink*; provider blocks take access/secret key only, so SSO temp creds fail. Apply blocked by org SCP (s3:CreateBucket) and session policy (ec2:CreateVpc). Manual create-cluster emr-7.0.0 in the existing VPC: VALIDATION_ERROR, SCP p-azt6kijp denies ec2:RunInstances for EMR_DefaultRole. Everything created was removed (IAM roles, instance profile, key pair, DHCP options, 3 EMR SGs, S3 uploads). EMR 7 + Java 8 settings remain unverified.
+
+## Note 2026-12-17T00:32:21Z
+
+EMR retry 2026-12-17 with DevOps tags (h2o/owner, h2o/environment=dev, h2o/scheduling=self-managed): tags reached RunInstances (instance, ENI, volume), still denied by SCP p-azt6kijp for EMR_DefaultRole. Not a tagging issue; SCP content not readable with DeveloperAccess. Cleaned up again (3 SGs, 3 roles, instance profile, S3 prefix). Needs DevOps: what the SCP requires for EMR, or an exception.

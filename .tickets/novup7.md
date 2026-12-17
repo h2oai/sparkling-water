@@ -5,6 +5,7 @@ type: task
 effort: normal
 children:
   - gimiy3
+  - vogat7
   - hefot7
   - yurra7
   - rarsa5
