@@ -18,9 +18,7 @@
 package ai.h2o.sparkling.api.generation.common
 
 object IgnoredOutputs {
-  // ModelMetricsBaseV3: H2O-3 3.48 adds the GLM output cross_validation_metrics_unrestricted_model, which the
-  // generator cannot map yet.
-  val ignoredTypes: Set[String] = Set("FrameKeyV3", "FrameKeyV3[]", "ModelMetricsBaseV3")
+  val ignoredTypes: Set[String] = Set("FrameKeyV3", "FrameKeyV3[]")
 
   val implementedInParent: Seq[String] = Seq(
     "names",

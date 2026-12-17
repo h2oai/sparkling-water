@@ -250,6 +250,14 @@ abstract class H2OMOJOModel
     new NullableDataFrameParam(this, name, doc)
   }
 
+  protected def mapStringDoubleParam(name: String, doc: String): MapStringDoubleParam = {
+    new MapStringDoubleParam(this, name, doc)
+  }
+
+  protected def nullableMetricsParam(name: String, doc: String): NullableMetricsParam = {
+    new NullableMetricsParam(this, name, doc)
+  }
+
   def getStartTime(): Long = $(startTime)
 
   def getEndTime(): Long = $(endTime)
@@ -333,11 +341,25 @@ abstract class H2OMOJOModel
         _.getAsDouble(),
         $(defaultThreshold)))
     set(this.coefficients -> extractCoefficients(outputJson))
-    setOutputParameters(outputJson)
+    // The generated setOutputParameters reads the algorithm name from the MOJO when it extracts metrics objects.
     h2oMojoModel = mojoModel
+    setOutputParameters(outputJson)
   }
 
   private[sparkling] def setOutputParameters(outputSection: JsonObject): Unit = {}
+
+  /**
+    * Extracts a metrics object from the output section of the MOJO model details. Serves the MOJO models generated
+    * by api-generation, whose setOutputParameters method runs once the model category and the MOJO are set.
+    */
+  protected def extractMetricsObject(outputJson: JsonObject, metricType: String): H2OMetrics = {
+    extractMetricsObject(
+      outputJson,
+      metricType,
+      unwrapMojoModel()._algoName,
+      H2OModelCategory.fromString(getModelCategory()),
+      getDataFrameSerializer)
+  }
 
   private[sparkling] def getEasyPredictModelWrapperConfigurationInitializers()
       : Seq[EasyPredictModelWrapperConfigurationInitializer] = {
