@@ -10,7 +10,7 @@ default=$(prop spark)
 build=${SPARK_INPUT:-$(prop supportedSparkVersions)}
 
 case "$EVENT:$REF_NAME" in
-  pull_request:* | push:master) tests=quick ;;
+  pull_request:* | push:master | push:mm/refactoring) tests=quick ;;
   *) tests=full ;;
 esac
 
