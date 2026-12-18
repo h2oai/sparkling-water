@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<verification-metadata xmlns="https://schema.gradle.org/dependency-verification" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://schema.gradle.org/dependency-verification https://schema.gradle.org/dependency-verification/dependency-verification-1.1.xsd">
+   <!-- Only the H2O-3 modules ai.h2o:h2o-*:3.48.0.1 are verified. One H2O-3 version number can name more than one
+        build (3.48.0.1 exists with and without the licence check), so their checksums pin the build. Everything
+        else is trusted, as before this file existed. Update the components below together with the H2O-3
+        version in gradle.properties; build.gradle fails when they do not match. -->
+   <configuration>
+      <verify-metadata>true</verify-metadata>
+      <verify-signatures>false</verify-signatures>
+      <trusted-artifacts>
+         <trust group="^(?!ai[.]h2o$).*$" regex="true"/>
+         <trust group="ai.h2o" name="^(?!h2o-).*$" regex="true"/>
+         <trust group="ai.h2o" name="^h2o-.*$" version="^(?!3[.]48[.]0[.]1$).*$" regex="true"/>
+      </trusted-artifacts>
+   </configuration>
+   <components>
+      <component group="ai.h2o" name="h2o-algos" version="3.48.0.1">
+         <artifact name="h2o-algos-3.48.0.1.jar">
+            <sha256 value="13f35823eafa698fb201fab5ed2e89335f4d4e612b503270cfa6e9cb21c9c997" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-algos-3.48.0.1.module">
+            <sha256 value="4624f0a57d7c1d0f2b46178b902ebe6b4c61a40353e7247daf3ae9e749363bd6" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-algos-3.48.0.1.pom">
+            <sha256 value="6727799ccf5dbb77746326280d22949e7de3af9112a7bf08c8888fc1377a8f2e" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-automl" version="3.48.0.1">
+         <artifact name="h2o-automl-3.48.0.1.jar">
+            <sha256 value="727576790de6597f4d709bd11eb31758e0f7551da85c24f71a9d09a73ab3feed" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-automl-3.48.0.1.module">
+            <sha256 value="7f691d476b32732bb5412958b0b5bea82a7728e42a49026ca08042b7d4608bb2" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-automl-3.48.0.1.pom">
+            <sha256 value="b53f6aac91f518bbac1de44d9e05de899c1d6410253dc946122e231461f94b38" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-avro-parser" version="3.48.0.1">
+         <artifact name="h2o-avro-parser-3.48.0.1.jar">
+            <sha256 value="067836524696f1da47e844de4948c6154f2868ba1a8eecde612cea50cdac13d2" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-avro-parser-3.48.0.1.module">
+            <sha256 value="88f996bf8fa58c3bac8e227a67f50f1eb7986792e19d695e68b810be116a7ce4" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-avro-parser-3.48.0.1.pom">
+            <sha256 value="15a18119df0d57ef71409f6e74f131a973bc161c72c0ecb58a55db99c99b735a" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-core" version="3.48.0.1">
+         <artifact name="h2o-core-3.48.0.1.jar">
+            <sha256 value="f88627d321fa8453aac5ee00c264cef6591c588a61c885fab71c3204c40e5394" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-core-3.48.0.1.module">
+            <sha256 value="889cf97f9ca6c6586e2af307456a538b3a093906fb661de95b7122f0a705f63b" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-core-3.48.0.1.pom">
+            <sha256 value="580da525d3df89be43c64496d7a0b6674e012efd4c3adf5dc1f02bccc958d6fa" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-ext-jython-cfunc" version="3.48.0.1">
+         <artifact name="h2o-ext-jython-cfunc-3.48.0.1.jar">
+            <sha256 value="9c19266d95189e9d37d89dd44f0e071af05adc4c928e3d81faa78f22a07a4f08" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-ext-jython-cfunc-3.48.0.1.module">
+            <sha256 value="704c0916dfecfb98fac74f802addd36e6d1ef464633221b6ebd242df1ac0aa8d" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-ext-jython-cfunc-3.48.0.1.pom">
+            <sha256 value="39d00f75c180056221ac0c1bc8b80626abcff2a0485a8737122e397b940cd821" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-ext-mojo-pipeline" version="3.48.0.1">
+         <artifact name="h2o-ext-mojo-pipeline-3.48.0.1.jar">
+            <sha256 value="525ec7d5f045d652ac9d8ddef27f9ba21ba0cd38716068d10f8ae8e96ffe2ea7" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-ext-mojo-pipeline-3.48.0.1.module">
+            <sha256 value="a53be911eba7669cf664559ffe38b99f1603f5e92713a1d05fb0eefe4aca1dd1" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-ext-mojo-pipeline-3.48.0.1.pom">
+            <sha256 value="d08b56141dabfc1cd2582d82b32f547e75c339be47692a5f0f5b3aa890d1bed4" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-ext-steam" version="3.48.0.1">
+         <artifact name="h2o-ext-steam-3.48.0.1.jar">
+            <sha256 value="87ea9b7f49c3fcad2860c197e24ade899f0cbc72830f201f5daec2a10d72cd73" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-ext-steam-3.48.0.1.module">
+            <sha256 value="4812ccedd5799731e4a2b6aae1a0fcb7346d56d3d3b73ae2bae320817c7ecacf" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-ext-steam-3.48.0.1.pom">
+            <sha256 value="476f842b8fd13e8a89fd0a016f8e7dd64f608e04781d1e459f2e71f0e46cdae2" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-ext-target-encoder" version="3.48.0.1">
+         <artifact name="h2o-ext-target-encoder-3.48.0.1.jar">
+            <sha256 value="e2d3e92f53fe1e828ff44b37ca1ca84793b7f7b5cc72320f84780f5a09325577" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-ext-target-encoder-3.48.0.1.module">
+            <sha256 value="1f395dcfbc446277a10abd050962d1437b6d51bc11ba980e87546bff1ea1ec36" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-ext-target-encoder-3.48.0.1.pom">
+            <sha256 value="3905fe3eb7aee32bf92e2c8906152c60d220520885672bd4480fbe7f5266cf1e" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-ext-xgboost" version="3.48.0.1">
+         <artifact name="h2o-ext-xgboost-3.48.0.1.jar">
+            <sha256 value="9c0c84ece4649911d7de12a60daca54bf129eed8de6dd583fd5d3fa4e26ceb11" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-ext-xgboost-3.48.0.1.module">
+            <sha256 value="7e071c7be0be98b23a802bd72946bdbdcf6006fce175431d874d0b28c9c47247" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-ext-xgboost-3.48.0.1.pom">
+            <sha256 value="ce00db508a7d9630b555db9767f74187dc4dff412d2ddc595f48aef2bf10e5c7" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-genmodel" version="3.48.0.1">
+         <artifact name="h2o-genmodel-3.48.0.1.jar">
+            <sha256 value="3a9a55c0ec4f006e1efdbf88096fbb71891cb634c3187b6e76b0c01e064559b2" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-genmodel-3.48.0.1.module">
+            <sha256 value="a4e6091ac0a1bbf2f971fc9d19c8985fafd99c56737e3670722b4a0a86f77315" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-genmodel-3.48.0.1.pom">
+            <sha256 value="253fbca42092430df73c4df48c2602237e70c3200d51672f70f6e5838a1d3518" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-genmodel-ext-mojo-pipeline" version="3.48.0.1">
+         <artifact name="h2o-genmodel-ext-mojo-pipeline-3.48.0.1.jar">
+            <sha256 value="872183a23c49922a8085f85726ec856ad55d6a1568d9b89bb6ad2818bcc282ab" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-genmodel-ext-mojo-pipeline-3.48.0.1.module">
+            <sha256 value="29cb33b8589af4e0ff32511ea5cedeb0fde90c37560e764f134b0b5561cf59a5" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-genmodel-ext-mojo-pipeline-3.48.0.1.pom">
+            <sha256 value="cb6a1f1b85ecd351ebc2ececc0a88cb1282ea4319a17dae5278aec59018641ff" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-genmodel-ext-xgboost" version="3.48.0.1">
+         <artifact name="h2o-genmodel-ext-xgboost-3.48.0.1.jar">
+            <sha256 value="2f99e62534628d77eb3992d94da4d734724ca393977583332344b4d84f130783" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-genmodel-ext-xgboost-3.48.0.1.module">
+            <sha256 value="12cc6ee803de248dbd8817e45ec6fa689285330e15288fce4c3f0599bf0f4e1f" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-genmodel-ext-xgboost-3.48.0.1.pom">
+            <sha256 value="b13f2ee9faa7886e772ec16f63e5217109d2d25e07ce44d4ba7f27b8377a896a" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-hive" version="3.48.0.1">
+         <artifact name="h2o-hive-3.48.0.1.jar">
+            <sha256 value="e184cfa441a48eb1f854fa22af4509875c16095c7efabea24077c7aa7c61325b" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-hive-3.48.0.1.module">
+            <sha256 value="78945edc24163f27f1612aa42013b3f84b90b2c774ddc435591e975b592f0846" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-hive-3.48.0.1.pom">
+            <sha256 value="30edec6fb95660edf79ff1de2c2205bee1a6ca994c5ec714a50b3789586f913e" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-jaas-pam" version="3.48.0.1">
+         <artifact name="h2o-jaas-pam-3.48.0.1.jar">
+            <sha256 value="afc1452e4485d3183e0ccc83d91d2967daaa858ba966d139c2b95c64ea6b353a" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-jaas-pam-3.48.0.1.module">
+            <sha256 value="3ef5b6edb850e67b65a6be05753ab624457c2e90491b97150369af3387876d77" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-jaas-pam-3.48.0.1.pom">
+            <sha256 value="4f3daba34615615c4f2a5d9928bd0ef2d01584d564c5fd84c6063ce9cd1de16b" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-jetty-9" version="3.48.0.1">
+         <artifact name="h2o-jetty-9-3.48.0.1.jar">
+            <sha256 value="698ced2d9a56d55a9dea6a2e7f0dcaaf4b83f7dfb07dbc1860ec9876c9d4f77a" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-jetty-9-3.48.0.1.module">
+            <sha256 value="d21e3a66eb2519b988303bf4568b19fb84783ca56b2a353b2de5b624b58aa8ef" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-jetty-9-3.48.0.1.pom">
+            <sha256 value="3eadc83009b685ca24bb366bd169ac28eb29a923f040c9f699aaea5a6dbd12f2" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-license" version="3.48.0.1">
+         <artifact name="h2o-license-3.48.0.1.jar">
+            <sha256 value="a41369fd9b406ced2cf4f65c340e6cbf248761831e522bfe7d7adb123a7c2401" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-license-3.48.0.1.module">
+            <sha256 value="8ff220a9a9dbc3b4f833557ff94dffa36cc33ec0e6c68667a3424d4abd91eb60" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-license-3.48.0.1.pom">
+            <sha256 value="0f4d83ca6f1701632656e526af111e2db2910359101bdd6d8c13537d264be906" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-logger" version="3.48.0.1">
+         <artifact name="h2o-logger-3.48.0.1.jar">
+            <sha256 value="ba31d7268b160a025f2902388ac5bcdd3624b18fa155e808324bd6a5756d5dc1" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-logger-3.48.0.1.module">
+            <sha256 value="5151fb7ba1b8a2bf28e7e8de6852d754dfa3a05f244286cc61aa96f72069758f" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-logger-3.48.0.1.pom">
+            <sha256 value="7f27398bb0a20ac057cb81cff76c45336d02ce773b9ed6496c0bc58a7f105d58" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-logging-impl-classic" version="3.48.0.1">
+         <artifact name="h2o-logging-impl-classic-3.48.0.1.jar">
+            <sha256 value="291adae7baf1795016a31e0a4810860efeb896e2ce27a3ad4dcbe3f169401800" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-logging-impl-classic-3.48.0.1.module">
+            <sha256 value="0c8a750d8498c2cb09b1fc525749687c425a1170e8396d4367d0a7e8cd95adcb" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-logging-impl-classic-3.48.0.1.pom">
+            <sha256 value="4f238cf0f343e561d1440840506406d622ef2a08c1c216ef6fa4f4dad6ce9660" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-orc-parser" version="3.48.0.1">
+         <artifact name="h2o-orc-parser-3.48.0.1.jar">
+            <sha256 value="a856482c6e990c03901fa0467fe43c6a9bcd425603828bc3e7258d6b7a4f73e7" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-orc-parser-3.48.0.1.module">
+            <sha256 value="7f991abc5d71e1f4da7ddad1d21fcef0225a2038c1f2418d4219f5166ef1cb6c" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-orc-parser-3.48.0.1.pom">
+            <sha256 value="feff62c2cbae0c47dbc6ea66cb1988da3cadf7af27f7116fa03c078e6b6f8b6d" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-parquet-parser" version="3.48.0.1">
+         <artifact name="h2o-parquet-parser-3.48.0.1.jar">
+            <sha256 value="05fdce34b88c34f78367a069e459e5dfd351074f47a868f7bbaca09ef9263737" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-parquet-parser-3.48.0.1.module">
+            <sha256 value="d4e1daa9b60b43d31adf255259ec0fee64d31deb8afd3e273bad5c610e591215" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-parquet-parser-3.48.0.1.pom">
+            <sha256 value="5e046743346769c0ef752e3953f95c25f74c98320615f77f64afb637720d7163" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-persist-gcs" version="3.48.0.1">
+         <artifact name="h2o-persist-gcs-3.48.0.1.jar">
+            <sha256 value="1eba93d2f6aecf2e6806df0feeced12e2cbc4f3bc73cd0cf6db2b374d961c94a" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-persist-gcs-3.48.0.1.module">
+            <sha256 value="4a6ad1e0f0df1f720fc8facc998c38c7cce53ecb516cce21ce3e0645f5b12e0b" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-persist-gcs-3.48.0.1.pom">
+            <sha256 value="4e628e9a0c60eb575f73df90d2a8e0ddde2d9be0e3dedb636a5671080b394b31" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-persist-hdfs" version="3.48.0.1">
+         <artifact name="h2o-persist-hdfs-3.48.0.1.jar">
+            <sha256 value="ad57e53e1f67d6d5c737efd3a6a6a4e13678ef1a6c47dba7f27eaf5803745143" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-persist-hdfs-3.48.0.1.module">
+            <sha256 value="96adbbb3146a95b30824562fbab1c9a8e15c3b6a176c0f0564755bde5a388fde" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-persist-hdfs-3.48.0.1.pom">
+            <sha256 value="5582f734d84a2909eb7880d33019c22f0ad0472772e90b0a8120e69cfba7e838" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-persist-s3" version="3.48.0.1">
+         <artifact name="h2o-persist-s3-3.48.0.1.jar">
+            <sha256 value="545dd499beea3f376928bb66266c1b7fad2311c2922af7bb88bd32af5956e48e" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-persist-s3-3.48.0.1.module">
+            <sha256 value="43f2f819c7eb1fc7262cbf15375b6d736e07b00a19a97b1d89383c24c574d4fd" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-persist-s3-3.48.0.1.pom">
+            <sha256 value="321290f355a4b3b15ab540c6274026053c3381dae245927027fc9ace2029df12" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-security" version="3.48.0.1">
+         <artifact name="h2o-security-3.48.0.1.jar">
+            <sha256 value="fa0dddaba9a21a1f42a069857f25c47191ed080fbb90934e43243f52c1c055ad" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-security-3.48.0.1.module">
+            <sha256 value="04167545e7841077c59b0e202f23893e351f15da0de4fff33bb2447e672bf948" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-security-3.48.0.1.pom">
+            <sha256 value="23583bed4338f44a7cf679faae33584c70d72db295319fa69c95b2f844f92a6a" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-web" version="3.48.0.1">
+         <artifact name="h2o-web-3.48.0.1.jar">
+            <sha256 value="90242fd11a17948c6d46d4fc8ffb3edba47de314538c60ed09398ea9d6e64e67" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-web-3.48.0.1.module">
+            <sha256 value="fe98f5a549e182b45c195d0971c30aceb123248b5934324914896e355d7fb8e2" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-web-3.48.0.1.pom">
+            <sha256 value="80838ebf2dee374fb48321980179b1fbbfa09983fb44b03138b2ea66ec85ec5b" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+      <component group="ai.h2o" name="h2o-webserver-iface" version="3.48.0.1">
+         <artifact name="h2o-webserver-iface-3.48.0.1.jar">
+            <sha256 value="2bb74c692aa21165c5d68042169d75b5f04830131913d57e4708faadee75decd" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-webserver-iface-3.48.0.1.module">
+            <sha256 value="e5e3cacb48d0c0c4c4356500f36502a459c3b13d427b4ca685aea842268e40d0" origin="maven-lic, GPG-verified"/>
+         </artifact>
+         <artifact name="h2o-webserver-iface-3.48.0.1.pom">
+            <sha256 value="7ce1bc7acce9529f9d86d72ef5c6a0c77948cbc61349c22b723f07439f4aa1d7" origin="maven-lic, GPG-verified"/>
+         </artifact>
+      </component>
+   </components>
+</verification-metadata>
