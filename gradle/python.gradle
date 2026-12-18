@@ -19,19 +19,44 @@ spotless {
 // "Python not found". Create the environment with the standard venv module instead: the plugin reuses an
 // environment that already has an interpreter and installs the pip modules into it. CI environments under
 // -PpythonEnvBasePath already exist, so this task is skipped there.
-def pythonEnvInterpreter = {
-  def binary = python.pythonBinary ?: 'python'
-  [new File(python.envPath, "bin/${binary}"), new File(python.envPath, "Scripts/${binary}.exe")].find { it.exists() }
+
+// The plugin looks for the interpreter at <envPath>/bin/<pythonBinary>, which cannot work for an absolute
+// -PpythonBinary. Split it into pythonPath (directory) and pythonBinary (file name) once the project is configured.
+afterEvaluate {
+  def binary = python.pythonBinary
+  if (binary && new File(binary).isAbsolute()) {
+    if (!python.pythonPath) {
+      python.pythonPath = new File(binary).parent
+    }
+    python.pythonBinary = new File(binary).name
+  }
+}
+
+// An environment is usable when it has an interpreter and pip. A half-created environment (venv failed on
+// Debian/Ubuntu without python3-venv) has an interpreter but no pip and must be rebuilt.
+def pythonEnvUsable = {
+  def binary = new File(python.pythonBinary ?: 'python').name
+  def interpreter = [new File(python.envPath, "bin/${binary}"), new File(python.envPath, "Scripts/${binary}.exe")].find { it.exists() }
+  interpreter != null && [new File(python.envPath, 'bin/pip'), new File(python.envPath, 'Scripts/pip.exe')].any { it.exists() }
 }
 
 task createPythonEnv {
-  description = "Creates the Python test environment with the venv module unless it already has an interpreter"
-  onlyIf { pythonEnvInterpreter() == null }
+  description = "Creates the Python test environment with the venv module unless it already has an interpreter and pip"
+  onlyIf { !pythonEnvUsable() }
   doLast {
     def binary = python.pythonBinary ?: 'python'
     def basePython = python.pythonPath ? "${python.pythonPath}${File.separator}${binary}" : binary
     // --clear: replaces a broken environment left behind by virtualenv
-    exec { commandLine basePython, '-m', 'venv', '--clear', python.envPath }
+    def result = exec {
+      commandLine basePython, '-m', 'venv', '--clear', python.envPath
+      ignoreExitValue = true
+    }
+    if (result.exitValue != 0 || !pythonEnvUsable()) {
+      // do not leave a half-created environment behind: it would be mistaken for a usable one on the next run
+      delete python.envPath
+      throw new GradleException("Could not create the Python test environment in ${python.envPath} with " +
+        "'${basePython} -m venv'. On Debian/Ubuntu install the venv module first (apt install python3-venv).")
+    }
   }
 }
 
