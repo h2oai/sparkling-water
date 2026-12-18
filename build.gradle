@@ -163,18 +163,25 @@ configure(allprojects) { project ->
 //
 configure(subprojects) { project ->
   repositories {
+    // The H2O-3 modules of the pinned version: ai.h2o:h2o-*:<h2oVersion>. Other ai.h2o artifacts (MOJO2, XGBoost,
+    // h2o-tree-api) and Sparkling Water's own modules have other names or versions.
+    def h2oModuleVersion = java.util.regex.Pattern.quote(h2oVersion)
+    // The repositories allowed to serve them
+    def h2oRepositories = []
+
     // Should be enabled only in development mode
     if (project.hasProperty('useMavenLocal') || h2oBuild.endsWith("-SNAPSHOT")) {
-      mavenLocal()
+      h2oRepositories << mavenLocal()
     }
 
-    // H2O-3 Secure is not on Maven Central. Its artifacts, and only those, are resolved from the Maven repository
-    // published with the H2O-3 release.
+    // H2O-3 Secure is not on Maven Central. The H2O-3 modules are resolved from the Maven repository published with
+    // the H2O-3 build, and that repository serves nothing else.
     def h2oReleaseDir = h2oMajorName == "master" ? "master" : "rel-${h2oMajorName}"
-    maven {
+    h2oRepositories << maven {
+      name = "h2oRelease"
       url "${h2oReleaseUrl}/${h2oReleaseDir}/${h2oBuild}/maven/repo/"
       content {
-        includeVersionByRegex("ai\\.h2o", "h2o-.*", java.util.regex.Pattern.quote(h2oVersion))
+        includeVersionByRegex("ai\\.h2o", "h2o-.*", h2oModuleVersion)
       }
     }
 
@@ -193,6 +200,17 @@ configure(subprojects) { project ->
     if (sparkVersion.endsWith("-SNAPSHOT")) {
       maven {
         url "https://repository.apache.org/content/repositories/snapshots/"
+      }
+    }
+
+    // No other repository, including any added later, may serve the H2O-3 modules: one missing from the H2O-3
+    // repository fails the build instead of being taken from Maven Central or another bucket. This is
+    // exclusiveContent, except that mavenLocal (development mode only) keeps serving everything as before.
+    project.repositories.configureEach { repository ->
+      if (!h2oRepositories.any { it.is(repository) }) {
+        repository.content {
+          excludeVersionByRegex("ai\\.h2o", "h2o-.*", h2oModuleVersion)
+        }
       }
     }
   }
