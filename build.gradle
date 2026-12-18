@@ -118,6 +118,12 @@ def getSparkMajorVersion(versionSpecificProps) {
 // For all projects (this and all subprojects) specify common properties and tasks
 //
 def loadedVersion = loadVersion(versionSpecificProps).replace("-SNAPSHOT", "")
+// Steam, PySparkling (<H2O-3 version>.post<patch>) and RSparkling derive their versions from this one:
+// <H2O-3 version>-<patch>-<Spark major>, for example 3.48.0.1-1-3.5. Nightly builds add .<number> to the patch.
+if (!(loadedVersion ==~ /\d+\.\d+\.\d+\.\d+-\d+(\.\d+)?-\d+\.\d+/)) {
+  throw new GradleException("version must be <H2O-3 version>-<patch>, for example 3.48.0.1-1-SNAPSHOT, " +
+  "not '${project.properties.get("version")}'.")
+}
 
 configure(allprojects) { project ->
   apply plugin: 'idea'
