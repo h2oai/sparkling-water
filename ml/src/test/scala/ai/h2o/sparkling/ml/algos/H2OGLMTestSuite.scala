@@ -18,7 +18,7 @@
 package ai.h2o.sparkling.ml.algos
 
 import ai.h2o.sparkling.ml.internals.H2OModel
-import ai.h2o.sparkling.{SharedH2OTestContext, TestUtils}
+import ai.h2o.sparkling.{MOJOGetterTestUtils, SharedH2OTestContext, TestUtils}
 import org.apache.spark.ml.{Pipeline, PipelineModel}
 import org.apache.spark.sql.SparkSession
 import org.apache.spark.sql.types.IntegerType
@@ -27,6 +27,7 @@ import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.matchers.should.Matchers
 import org.scalatestplus.junit.JUnitRunner
 import water.Key
+import water.genmodel.AbstractBuildVersion
 
 @RunWith(classOf[JUnitRunner])
 class H2OGLMTestSuite extends AnyFunSuite with Matchers with SharedH2OTestContext {
@@ -70,6 +71,18 @@ class H2OGLMTestSuite extends AnyFunSuite with Matchers with SharedH2OTestContex
     val loadedModel = PipelineModel.load("ml/build/glm_pipeline_model")
 
     loadedModel.transform(dataset).count()
+  }
+
+  test("A GLM MOJO written by this build names its H2O-3 version and every getter of the model returns") {
+    val model = new H2OGLM()
+      .setSeed(1)
+      .setFeaturesCols("RACE", "DPROS", "DCAPS", "PSA", "VOL", "GLEASON")
+      .setLabelCol("CAPSULE")
+      .fit(dataset)
+
+    // H2OMOJOModel.onMissingOutput fails under spark.testing only for a MOJO of the build's H2O-3 version.
+    assert(model.unwrapMojoModel()._h2oVersion == AbstractBuildVersion.getBuildVersion().projectVersion())
+    MOJOGetterTestUtils.assertAllGettersReturn(model, "glm")
   }
 
   test("H2OGLM with set modelId is trained mutliple times") {
