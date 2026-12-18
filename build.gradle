@@ -132,6 +132,13 @@ configure(allprojects) { project ->
     scalaTestVersion = scalaTestVersions[scalaBaseVersion]
     // h2oBuild property is defined in gradle.properties
     h2oVersion = "$h2oMajorVersion.$h2oBuild"
+    // Download page of the H2O-3 build above. Its Maven repository, Python wheel, R package, drivers and
+    // buildinfo.json are all taken from here; nothing else names an H2O-3 download location.
+    if (!h2oReleaseUrl.startsWith("https://")) {
+      throw new GradleException("h2oReleaseUrl must be an https URL, not '${h2oReleaseUrl}'.")
+    }
+    def h2oReleaseDir = h2oMajorName == "master" ? "master" : "rel-${h2oMajorName}"
+    h2oReleaseLocation = "${h2oReleaseUrl}/${h2oReleaseDir}/${h2oBuild}"
     sparkVersion = loadVersionSpecificProp("sparkVersion", versionSpecificProps)
     if (!sparkVersion.startsWith(spark)) {
       throw new IllegalArgumentException("Inconsistent Spark configuration. Both params spark and sparkVersion specified, but" +
@@ -176,10 +183,9 @@ configure(subprojects) { project ->
 
     // H2O-3 Secure is not on Maven Central. The H2O-3 modules are resolved from the Maven repository published with
     // the H2O-3 build, and that repository serves nothing else.
-    def h2oReleaseDir = h2oMajorName == "master" ? "master" : "rel-${h2oMajorName}"
     h2oRepositories << maven {
       name = "h2oRelease"
-      url "${h2oReleaseUrl}/${h2oReleaseDir}/${h2oBuild}/maven/repo/"
+      url "${h2oReleaseLocation}/maven/repo/"
       content {
         includeVersionByRegex("ai\\.h2o", "h2o-.*", h2oModuleVersion)
       }
@@ -190,11 +196,6 @@ configure(subprojects) { project ->
     // Public Sonatype repository
     maven {
       url "https://oss.sonatype.org/content/repositories/releases/"
-    }
-
-    // Snapshot repository of H2O builds
-    maven {
-      url "https://h2o-release.s3.amazonaws.com/h2o/master/$h2oBuild/maven/repo/"
     }
 
     if (sparkVersion.endsWith("-SNAPSHOT")) {

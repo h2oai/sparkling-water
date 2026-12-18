@@ -152,16 +152,26 @@ version ${INSTALLED_SPARK_MAJOR_MINOR_VERSION}. Please ensure correct Spark is p
 export GREP_OPTIONS=
 # Version of this distribution
 PROP_FILE="$TOPDIR/gradle.properties"
+# Each pattern is anchored to the start of the line, so comments that name a property do not match.
 export VERSION
-VERSION=$(grep version "$PROP_FILE" | grep -v '#' | sed -e "s/.*=//" )
+VERSION=$(grep '^version=' "$PROP_FILE" | sed -e "s/.*=//" )
 export H2O_VERSION
-H2O_VERSION=$(grep h2oMajorVersion "$PROP_FILE" | sed -e "s/.*=//")
+H2O_VERSION=$(grep '^h2oMajorVersion=' "$PROP_FILE" | sed -e "s/.*=//")
 export H2O_BUILD
-H2O_BUILD=$(grep h2oBuild "$PROP_FILE" | sed -e "s/.*=//")
+H2O_BUILD=$(grep '^h2oBuild=' "$PROP_FILE" | sed -e "s/.*=//")
 export H2O_NAME
-H2O_NAME=$(grep h2oMajorName "$PROP_FILE" | sed -e "s/.*=//")
-export SPARK_VERSION=$(grep sparkVersion "$PROP_FILE" | sed -e "s/.*=//")
-SCALA_VERSION=$(grep scalaVersion "$PROP_FILE" | sed -e "s/.*=//" | cut -d . -f 1,2)
+H2O_NAME=$(grep '^h2oMajorName=' "$PROP_FILE" | sed -e "s/.*=//")
+export H2O_RELEASE_URL
+H2O_RELEASE_URL=$(grep '^h2oReleaseUrl=' "$PROP_FILE" | sed -e "s/.*=//")
+# Download location of the H2O-3 build: its drivers, R package and buildinfo.json (h2oReleaseLocation in build.gradle)
+export H2O_RELEASE_LOCATION
+if [ "$H2O_NAME" = "master" ]; then
+  H2O_RELEASE_LOCATION="${H2O_RELEASE_URL}/master/${H2O_BUILD}"
+else
+  H2O_RELEASE_LOCATION="${H2O_RELEASE_URL}/rel-${H2O_NAME}/${H2O_BUILD}"
+fi
+export SPARK_VERSION=$(grep '^sparkVersion=' "$PROP_FILE" | sed -e "s/.*=//")
+SCALA_VERSION=$(grep '^scalaVersion=' "$PROP_FILE" | sed -e "s/.*=//" | cut -d . -f 1,2)
 # Fat jar for this distribution
 FAT_JAR="sparkling-water-assembly_$SCALA_VERSION-$VERSION-all.jar"
 export FAT_JAR_FILE="$TOPDIR/jars/$FAT_JAR"
@@ -182,6 +192,13 @@ export DEFAULT_MASTER="local[*]"
 export DEFAULT_DRIVER_MEMORY=2G
 
 export S3_RELEASE_BUCKET="https://h2o-release.s3.amazonaws.com/sparkling-water"
+
+function checkH2OReleaseUrl() {
+if [[ "$H2O_RELEASE_URL" != https://* ]]; then
+    echo "h2oReleaseUrl in $PROP_FILE must be an https URL, not '$H2O_RELEASE_URL'. Can not continue!" 1>&2
+    exit 1
+fi
+}
 
 function checkFatJarExists() {
 if [ ! -f "$FAT_JAR_FILE" ]; then

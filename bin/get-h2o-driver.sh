@@ -40,23 +40,26 @@ if [ "$1" == "standalone" ]; then
 else
     hadoop_version="-${1}"
 fi
+checkH2OReleaseUrl
 DRIVER_VERSION="$H2O_VERSION.$H2O_BUILD${hadoop_version}"
-h2odriver_dist_url="https://h2o-release.s3.amazonaws.com/h2o/rel-${H2O_NAME}/${H2O_BUILD}/h2o-${DRIVER_VERSION}.zip"
+h2odriver_dist_url="${H2O_RELEASE_LOCATION}/h2o-${DRIVER_VERSION}.zip"
 
 output_file="h2odriver-${DRIVER_VERSION}"
 WORKDIR=$(mktemp -d)
 output_zip_file="$WORKDIR/${output_file}.zip"
+fail() { echoerr "$@"; rm -rf "$WORKDIR"; exit 1; }
 
 echoerr
 echoerr "Getting H2O driver distribution from ${h2odriver_dist_url} ..."
-curl -f -o "$output_zip_file" --progress-bar "$h2odriver_dist_url" && echoerr && echoerr "H2O driver distribution saved into: ${output_zip_file}" || echoerr "File not found: $h2odriver_dist_url"
+curl -f -o "$output_zip_file" --progress-bar "$h2odriver_dist_url" || fail "Could not download $h2odriver_dist_url"
+echoerr && echoerr "H2O driver distribution saved into: ${output_zip_file}"
 
 echoerr "Unzipping H2O driver distribution and extracting H2O driver jar ..."
-unzip -q "${output_zip_file}" -d "$WORKDIR"
+unzip -q "${output_zip_file}" -d "$WORKDIR" || fail "Could not unzip ${output_zip_file}"
 if [ "$1" == "standalone" ]; then
-    cp "$WORKDIR/h2o-${DRIVER_VERSION}/h2o.jar" "${output_file}.jar"
+    cp "$WORKDIR/h2o-${DRIVER_VERSION}/h2o.jar" "${output_file}.jar" || fail "No h2o.jar in ${h2odriver_dist_url}"
 else
-    cp "$WORKDIR/h2o-${DRIVER_VERSION}/h2odriver.jar" "${output_file}.jar"
+    cp "$WORKDIR/h2o-${DRIVER_VERSION}/h2odriver.jar" "${output_file}.jar" || fail "No h2odriver.jar in ${h2odriver_dist_url}"
 fi
 
 echoerr "Removing temporary directory ${WORKDIR} ..."
