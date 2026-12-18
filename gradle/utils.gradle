@@ -29,7 +29,7 @@ def detectBackendClusterMode(defaultBackendMode = "internal") {
 // Represents location of H2O jar
 //
 def h2oJarLocation() {
-    return "http://h2o-release.s3.amazonaws.com/h2o/${h2oMajorName != "master" ? "rel-${h2oMajorName}" : "master"}/${h2oBuild}/h2o-${h2oMajorVersion}.${h2oBuild}.zip"
+    return "${h2oReleaseLocation}/h2o-${h2oVersion}.zip"
 }
 
 def getGitHash() {
@@ -53,13 +53,13 @@ def getH2OBranch(h2oMajorName) {
 
 def getH2OBuild(h2oBuild) {
     if (h2oBuild == "1-SNAPSHOT") {
-        return "https://h2o-release.s3.amazonaws.com/h2o/master/latest".toURL().text.trim()
+        return "${h2oReleaseUrl}/master/latest".toURL().text.trim()
     } else {
         return h2oBuild
     }
 }
 
-def getBuildInfo(h2oMajorName, h2oBuild) {
+def getBuildInfo() {
     if (project.hasProperty("buildAgainstH2OBranch")) {
         // We are building against H2O published to Maven local
         // In this case we need to read the supported Hadoop distributions directly from H2O-3
@@ -67,16 +67,15 @@ def getBuildInfo(h2oMajorName, h2oBuild) {
         def content = "file://${System.getenv("H2O_HOME")}/h2o-dist/buildinfo.json".toURL().text
         return content.replaceAll("SUBST_BUILD_TIME_MILLIS", "1").replaceAll("SUBST_BUILD_NUMBER", "1")
     } else {
-        def relName = h2oMajorName != "master" ? "rel-${h2oMajorName}" : "master"
-        return "https://s3.amazonaws.com/h2o-release/h2o/${relName}/${h2oBuild}/buildinfo.json".toURL().text
+        return "${h2oReleaseLocation}/buildinfo.json".toURL().text
     }
 }
 
 /**
  * Return list of Hadoop distributions for this Sparkling Water
  */
-def getSupportedHadoopDistributions(h2oMajorName, h2oBuild) {
-    def buildInfo = getBuildInfo(h2oMajorName, h2oBuild)
+def getSupportedHadoopDistributions() {
+    def buildInfo = getBuildInfo()
     def jsonResp = new JsonSlurper().parseText(buildInfo)
     // we need to ensure that the distribution names does not contain minor versions
     def distributions = jsonResp.hadoop_distributions.collect { it.distribution }
@@ -147,26 +146,25 @@ def getS3Path() {
     return path
 }
 
-String downloadH2ODriverJar(outputDir, hadoopDist, h2oMajorVersion, h2oBuild, h2oMajorName) {
+String downloadH2ODriverJar(outputDir, hadoopDist) {
     def saveDir = file(outputDir)
     saveDir.mkdirs()
-    def relName = h2oMajorName != "master" ? "rel-${h2oMajorName}" : "master"
     if (hadoopDist == "standalone") {
-        def url = "https://s3.amazonaws.com/h2o-release/h2o/${relName}/${h2oBuild}/Rjar/h2o.jar".toURL()
-        def h2oJarFile = new File(saveDir, "h2odriver-${h2oMajorVersion}.${h2oBuild}.jar")
+        def url = "${h2oReleaseLocation}/Rjar/h2o.jar".toURL()
+        def h2oJarFile = new File(saveDir, "h2odriver-${h2oVersion}.jar")
         if (!h2oJarFile.exists()) {
             logger.info("Downloading h2o jar from: $url")
             downloadFile(url, h2oJarFile)
         }
         return h2oJarFile.absolutePath
     } else {
-        def url = "https://s3.amazonaws.com/h2o-release/h2o/${relName}/${h2oBuild}/h2o-${h2oMajorVersion}.${h2oBuild}-${hadoopDist}.zip".toURL()
+        def url = "${h2oReleaseLocation}/h2o-${h2oVersion}-${hadoopDist}.zip".toURL()
 
-        def h2oJarFile = new File(saveDir, "h2odriver-${h2oMajorVersion}.${h2oBuild}-${hadoopDist}.jar")
+        def h2oJarFile = new File(saveDir, "h2odriver-${h2oVersion}-${hadoopDist}.jar")
         if (!h2oJarFile.exists()) {
-            def zipEntryName = "h2o-${h2oMajorVersion}.${h2oBuild}-${hadoopDist}/h2odriver.jar"
+            def zipEntryName = "h2o-${h2oVersion}-${hadoopDist}/h2odriver.jar"
 
-            def distributions = getSupportedHadoopDistributions(h2oMajorName, h2oBuild)
+            def distributions = getSupportedHadoopDistributions()
             if (!distributions.contains(hadoopDist)) {
                 throw new IOException("""
 The hadoop version you have specified is $hadoopDist, however supported hadoop versions are $distributions

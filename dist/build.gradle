@@ -67,13 +67,14 @@ def substituteIndexHtml(buildTimeLocal) {
   def sparkMajorWithExclude = "${sparkMajorVersion}.*"
   sparkMajorWithExclude = unsupportedMinorSparkVersions.isEmpty() ? "${sparkMajorWithExclude}" : "${sparkMajorWithExclude} except ${unsupportedMinorSparkVersions}"
   def content = file("src/index.html").getText('UTF-8')
+    .replaceAll("SUBST_H2O_RELEASE_LOCATION", h2oReleaseLocation)
     .replaceAll("SUBST_SPARK_MAJOR_VERSION_WITH_EXCLUDES", sparkMajorWithExclude)
     .replaceAll("SUBST_SW_VERSION", version)
     .replaceAll("SUBST_PROJECT_GITHASH", getGitHash())
     .replaceAll("SUBST_H2O_VERSION", h2oMajorVersion)
     .replaceAll("SUBST_H2O_BUILD", getH2OBuild(h2oBuild))
     .replaceAll("SUBST_H2O_NAME", getH2OMajorName())
-    .replaceAll("SUBST_H2O_DRIVERS_LIST", getSupportedHadoopDistributions(h2oMajorName, h2oBuild))
+    .replaceAll("SUBST_H2O_DRIVERS_LIST", getSupportedHadoopDistributions())
     .replaceAll("SUBST_SPARK_VERSION", sparkVersion)
     .replaceAll("SUBST_SPARK_MAJOR_VERSION", sparkMajorVersion)
     .replaceAll("SUBST_H2O_BRANCH_NAME", getH2OBranch(h2oMajorName))
@@ -112,7 +113,7 @@ def copySingle(String sourceDir, String fileName, String targetDir) {
 }
 
 def createSupportedHadoopFile(String where) {
-  def versions = "standalone ${getSupportedHadoopDistributions(h2oMajorName, h2oBuild)}"
+  def versions = "standalone ${getSupportedHadoopDistributions()}"
   def versionsFile = file("$where/h2o_drivers.txt")
   versionsFile.createNewFile()
   versionsFile.write(versions, 'UTF-8')
@@ -242,6 +243,6 @@ task downloadH2ODriverJar() {
         hadoopDist = project.hadoopDist
       }
     }
-    println(downloadH2ODriverJar(outputDir, hadoopDist, h2oMajorVersion, h2oBuild, h2oMajorName))
+    println(downloadH2ODriverJar(outputDir, hadoopDist))
   }
 }

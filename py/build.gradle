@@ -79,13 +79,7 @@ task createVersionFile {
 //
 def h2oPythonWheelPackageLocation() {
   // H2O-3 wheels are py3-only since 3.48.
-  def suffix = "${h2oBuild}/Python/h2o-${h2oMajorVersion}.${h2oBuild}-py3-none-any.whl"
-  def prefix = h2oReleaseUrl
-  if (h2oMajorName == "master") {
-    return "${prefix}/master/${suffix}"
-  } else {
-    return "${prefix}/rel-${h2oMajorName}/${suffix}"
-  }
+  return "${h2oReleaseLocation}/Python/h2o-${h2oVersion}-py3-none-any.whl"
 }
 
 static def sha256(File file) {

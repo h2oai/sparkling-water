@@ -77,6 +77,10 @@ licenseReport {
   renderers = [new InventoryHtmlReportRenderer(), new CsvReportRenderer()]
   allowedLicensesFile = new File("$projectDir/allowed-licenses.json")
   filters = new LicenseBundleNormalizer(bundlePath: "$projectDir/license-normalizer-bundle.json")
+  // The plugin skips the project's own group by default. Sparkling Water's group is ai.h2o, so that also hid the
+  // H2O-3, MOJO2 and XGBoost modules bundled in this jar. Skip only Sparkling Water's own modules.
+  excludeOwnGroup = false
+  excludes = rootProject.allprojects.collect { "${it.group}:${it.name}".toString() }
 }
 
 artifacts {

@@ -56,7 +56,8 @@ def createBuildInfoFile(String basePath) {
   f.write("${h2oVersion}\n")
   f.append("${h2oMajorName}\n")
   f.append("${h2oBuild}\n")
-  f.append("${version}")
+  f.append("${version}\n")
+  f.append("${h2oReleaseLocation}")
 }
 
 task cleanR(type: Delete) {
@@ -89,8 +90,7 @@ task test(type: Exec, dependsOn: distR) {
 }
 
 task installH2ORPackage(type: Exec) {
-  def majorName = (h2oMajorName == "master") ? "master" : "rel-${h2oMajorName}"
-  def installCmd = "install.packages(\"h2o\", type = \"source\", repos = \"http://h2o-release.s3.amazonaws.com/h2o/${majorName}/${h2oBuild}/R\")"
+  def installCmd = "install.packages(\"h2o\", type = \"source\", repos = \"${h2oReleaseLocation}/R\")"
   commandLine getOsSpecificCommandLine(["R", "-e", installCmd])
 }
 

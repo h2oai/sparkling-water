@@ -70,7 +70,8 @@ if [ "$1" = "r" ]; then
   if [ "${H2O_NAME}" = "bleeding_edge" ]; then
     cp "$H2O_HOME/h2o-r/h2o_${H2O_VERSION}.99999.tar.gz" "$WORKDIR/h2o.tar.gz"
   else
-    curl "http://h2o-release.s3.amazonaws.com/h2o/rel-${H2O_NAME}/${H2O_BUILD}/R/src/contrib/h2o_${H2O_VERSION}.${H2O_BUILD}.tar.gz" --output "$WORKDIR/h2o.tar.gz"
+    checkH2OReleaseUrl
+    curl -fsSL --retry 3 "${H2O_RELEASE_LOCATION}/R/src/contrib/h2o_${H2O_VERSION}.${H2O_BUILD}.tar.gz" --output "$WORKDIR/h2o.tar.gz"
   fi
   cp "$FAT_JAR_FILE" "$WORKDIR"
   cp -R "$TOPDIR/kubernetes/r/" "$WORKDIR/r"
