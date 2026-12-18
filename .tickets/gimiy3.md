@@ -25,8 +25,8 @@ Done on branch mm/chore/release-prep-3.46.0.11. Decisions: release job uses cond
 
 ## Note 2026-12-17T00:20:34Z
 
-EMR test 2026-12-16 (account 017820685726, DeveloperAccess): not run. Template: unpinned AWS provider (6.75) rejects enable_classiclink*; provider blocks take access/secret key only, so SSO temp creds fail. Apply blocked by org SCP (s3:CreateBucket) and session policy (ec2:CreateVpc). Manual create-cluster emr-7.0.0 in the existing VPC: VALIDATION_ERROR, SCP p-azt6kijp denies ec2:RunInstances for EMR_DefaultRole. Everything created was removed (IAM roles, instance profile, key pair, DHCP options, 3 EMR SGs, S3 uploads). EMR 7 + Java 8 settings remain unverified.
+EMR test 2026-12-16 (the sandbox AWS account, DeveloperAccess): not run. Template: unpinned AWS provider (6.75) rejects enable_classiclink*; provider blocks take access/secret key only, so SSO temp creds fail. Apply blocked by org SCP (s3:CreateBucket) and session policy (ec2:CreateVpc). Manual create-cluster emr-7.0.0 in the existing VPC: VALIDATION_ERROR, an organisation SCP denies ec2:RunInstances for EMR_DefaultRole. Everything created was removed (IAM roles, instance profile, key pair, DHCP options, 3 EMR SGs, S3 uploads). EMR 7 + Java 8 settings remain unverified.
 
 ## Note 2026-12-17T00:32:21Z
 
-EMR retry 2026-12-17 with DevOps tags (h2o/owner, h2o/environment=dev, h2o/scheduling=self-managed): tags reached RunInstances (instance, ENI, volume), still denied by SCP p-azt6kijp for EMR_DefaultRole. Not a tagging issue; SCP content not readable with DeveloperAccess. Cleaned up again (3 SGs, 3 roles, instance profile, S3 prefix). Needs DevOps: what the SCP requires for EMR, or an exception.
+EMR retry 2026-12-17 with DevOps tags (h2o/owner, h2o/environment=dev, h2o/scheduling=self-managed): tags reached RunInstances (instance, ENI, volume), still denied by the same organisation SCP for EMR_DefaultRole. Not a tagging issue; SCP content not readable with DeveloperAccess. Cleaned up again (3 SGs, 3 roles, instance profile, S3 prefix). Needs DevOps: what the SCP requires for EMR, or an exception.
