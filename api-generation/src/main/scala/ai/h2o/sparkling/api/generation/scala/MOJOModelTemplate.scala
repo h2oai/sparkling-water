@@ -83,6 +83,12 @@ object MOJOModelTemplate
          |${generateParameterDefinitions(outputs)}
          |
          |  //
+         |  // Default values: what the getters return when the MOJO lacks the parameter or output (a MOJO written by an
+         |  // H2O-3 version that predates it). A parameter defaults to its estimator default.
+         |  //
+         |${generateDefaultValues(parameters, outputs)}
+         |
+         |  //
          |  // Getters
          |  //
          |${generateGetters(parameters)}
@@ -183,11 +189,39 @@ object MOJOModelTemplate
            |            logWarning("An error occurred during setting up the '$swName' parameter. The method " +
            |              "get${swName.capitalize}() on the MOJO model object won't be able to provide the actual value.", e)
            |        }
-           |      } else if (System.getProperty("spark.testing", "false") == "true") {
-           |        throw new AssertionError("The output field '$h2oName' in does not exist.")
+           |      } else {
+           |        onMissingOutput("$h2oName")
            |      }""".stripMargin
       }
       .mkString("\n\n")
+  }
+
+  def generateDefaultValues(parameters: Seq[Parameter], outputs: Seq[Parameter]): String = {
+    val defaults = parameters.map(parameter => parameter.swName -> stringifyDefault(parameter.defaultValue)) ++
+      outputs.map(output => output.swName -> outputDefault(output))
+    if (defaults.isEmpty) {
+      ""
+    } else {
+      defaults.map { case (swName, value) => s"    $swName -> $value" }.mkString("  setDefault(\n", ",\n", ")")
+    }
+  }
+
+  /** Enum values are held by name, since the MOJO params store enums as strings. */
+  private def stringifyDefault(value: Any): String = value match {
+    case null => "null"
+    case enumValue: java.lang.Enum[_] => s""""${enumValue.name()}""""
+    case array: Array[_] => s"Array(${array.map(stringifyDefault).mkString(", ")})"
+    case other => stringify(other)
+  }
+
+  /** An output has no default in H2O-3: not available is null, NaN for floating point, and zero or false otherwise. */
+  private def outputDefault(output: Parameter): String = output.dataType.getSimpleName match {
+    case "boolean" => "false"
+    case "byte" | "short" | "int" => "0"
+    case "long" => "0L"
+    case "float" => "Float.NaN"
+    case "double" => "Double.NaN"
+    case _ => "null"
   }
 
   protected def resolveParameterConstructorMethod(dataType: Class[_], defaultValue: Any): String = {

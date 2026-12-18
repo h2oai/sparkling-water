@@ -38,6 +38,7 @@ import org.apache.spark.SparkFiles
 import org.apache.spark.expose.Logging
 import org.apache.spark.ml.Model
 import org.apache.spark.sql.catalyst.expressions.GenericRowWithSchema
+import _root_.water.genmodel.AbstractBuildVersion
 import org.apache.spark.sql.types._
 import ai.h2o.sparkling.utils.DataFrameSerializationWrappers._
 
@@ -289,6 +290,8 @@ abstract class H2OMOJOModel
   }
 
   private[sparkling] def setParameters(mojoModel: MojoModel, modelJson: JsonObject, settings: H2OMOJOSettings): Unit = {
+    // First, so that onMissingOutput knows which H2O-3 version wrote the MOJO.
+    h2oMojoModel = mojoModel
     val outputJson = modelJson.get("output").getAsJsonObject
     val modelCategory = extractModelCategory(outputJson)
     set(this.convertUnknownCategoricalLevelsToNa -> settings.convertUnknownCategoricalLevelsToNa)
@@ -334,10 +337,24 @@ abstract class H2OMOJOModel
         $(defaultThreshold)))
     set(this.coefficients -> extractCoefficients(outputJson))
     setOutputParameters(outputJson)
-    h2oMojoModel = mojoModel
   }
 
   private[sparkling] def setOutputParameters(outputSection: JsonObject): Unit = {}
+
+  /**
+    * Called by the generated [[setOutputParameters]] for an output that the MOJO lacks; its getter then returns the
+    * default. A MOJO written by another H2O-3 version may predate the output. One written by the H2O-3 version this
+    * build uses must hold every output, so under `spark.testing` a missing one fails: the generated API and H2O-3
+    * disagree, and the output belongs in `IgnoredOutputs`.
+    */
+  private[sparkling] def onMissingOutput(h2oName: String): Unit = {
+    val buildVersion = AbstractBuildVersion.getBuildVersion().projectVersion()
+    val mojoVersion = Option(h2oMojoModel).map(_._h2oVersion).orNull
+    if (System.getProperty("spark.testing", "false") == "true" && mojoVersion == buildVersion) {
+      throw new AssertionError(
+        s"The output field '$h2oName' does not exist in a MOJO written by H2O-3 $mojoVersion, the version of this build.")
+    }
+  }
 
   private[sparkling] def getEasyPredictModelWrapperConfigurationInitializers()
       : Seq[EasyPredictModelWrapperConfigurationInitializer] = {
