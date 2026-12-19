@@ -5,7 +5,7 @@ run-name: >-
   || format('{0} ({1})', github.ref_name, github.event_name) }}
 
 # Replaces ci/Jenkinsfile. Every run builds all Spark versions. What it tests depends on the event:
-#   quick  pull requests, pushes to master and mm/refactoring: default Spark, internal backend, oldest and newest Python
+#   quick  pull requests, pushes to master: default Spark, internal backend, oldest and newest Python
 #   full   merge queue, rel-* branches, weekly, manual runs: every Spark, Python and backend
 #   none   only .md and .rst files changed
 # For a full run on a pull request, add the full-ci label and re-run the workflow.
@@ -14,7 +14,7 @@ on:
   pull_request:
   merge_group:
   push:
-    branches: [master, mm/refactoring, "rel-*"]
+    branches: [master, "rel-*"]
   schedule:
     - cron: "17 3 * * 1"
   workflow_dispatch:
