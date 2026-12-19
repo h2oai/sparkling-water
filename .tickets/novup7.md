@@ -3,27 +3,30 @@ id: novup7
 status: open
 type: task
 effort: normal
+children:
+  - gimiy3
+  - hefot7
+  - yurra7
+  - rarsa5
+  - damiw9
+  - tepik2
+  - karoh2
+  - adeli2
 created: 2026-12-12T00:04:13Z
 ---
 # R.4 Release 3.46.0.11-1 (Spark 3.5)
 
-Step R.4 of design/RENOVATION_PLAN.md (Release track). First release from `mm/refactoring`.
+Step R.4 of design/RENOVATION_PLAN.md (Release track). Last Sparkling Water release on open-source H2O-3.
 
-- `version=3.46.0.11-1-SNAPSHOT` in `gradle.properties` (today a stale `3.46.0.2-1-SNAPSHOT`; release bumps lived only
-  on `rel-3.46`).
-- `doc/CHANGELOG.rst` entry: H2O-3 3.46.0.11, MOJO2 2.9.3, PySparkling import fix, Spark 3.5 only (2.3–3.4 dropped,
-  ADR-002; users keep the 3.46.0.6-1 artifacts).
-- Cut `rel-3.46.0.11` from `mm/refactoring` (the release plugin requires `rel-3.*`; its version commits and the
-  `RELEASE-3.46.0.11-1` tag stay on that branch, never on `mm/refactoring`). Port `d2077ccf8` (remove failing apt
-  repos) from `rel-3.46` if the release image still needs it: it is the only `rel-3.46` change missing here.
-- `ci/Jenkinsfile-release` with `releaseFor=3.5`, `wasH2OUpgraded=true`; dry run first with every publish flag off,
-  because the release infrastructure has not run since 2024-11.
+Flow (user decision 2026-12-15): prepare everything on `mm/refactoring`; once all of it is ready, merge
+`mm/refactoring` into `master`, then `master` into the existing `rel-3.46`, and release from `rel-3.46` (the release
+plugin's `requireBranch 'rel-3.*'` and `getS3Path()` both accept that branch name). No new release branch.
 
-Verify: artifacts on Maven Central, PyPI (`h2o_pysparkling_3.5`, `h2o_pysparkling_scoring_3.5`), S3 and GitHub; the 0.2
-scoring runner (`ci/databricksTests/scoring/run_local.sh`) and the 0.2c Databricks scoring check pass on the released
-artifacts.
+Children, in order: R.4a release prep (version, changelog, release-job fixes), R.4b Maven Central via the Central
+Portal, 1.11c local PySparkling venv, R.4c release-candidate tests, R.4d CODEOWNERS, R.4e merges into `master` and
+`rel-3.46`, R.4f Jenkins dry run, R.4g publish and verify.
 
-Done = the Verify condition holds; then tk note + tk close.
+Done = all children closed; then tk note + tk close.
 
 ## Note 2026-12-12T01:10:41Z
 

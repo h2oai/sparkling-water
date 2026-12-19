@@ -87,9 +87,20 @@ its version commits and tag never land on `mm/refactoring`.
   `py-scoring` initializer; remove the `setuptools<80` pin from `run_local.sh`. Verify: scoring `testPython`; `run_local.sh` green.
 - **R.3a Fix the flaky `local-cluster` core suites.** Executor `addFile` fetches fail intermittently with "Too large
   frame" (raw stream bytes read as a frame header), on 3.46.0.6 too. Find the root cause so the R.4 dry run runs green.
-- **R.4 Release 3.46.0.11-1 (Spark 3.5).** `version=3.46.0.11-1-SNAPSHOT`, changelog (Spark 2.3–3.4 dropped,
-  ADR-002), branch `rel-3.46.0.11`, `ci/Jenkinsfile-release` with `releaseFor=3.5` after a dry run without publishing.
-  Verify: published artifacts; the 0.2 scoring runner and the 0.2c Databricks check pass on them.
+- **R.4 Release 3.46.0.11-1 (Spark 3.5)**, the last release on open-source H2O-3. Prepared on `mm/refactoring`;
+  when everything is ready, `mm/refactoring` is merged into `master`, `master` into the existing `rel-3.46`, and the
+  release runs from `rel-3.46`.
+  - **R.4a Release prep.** `version=3.46.0.11-1-SNAPSHOT`, changelog with known issues (Spark 2.3–3.4 dropped,
+    ADR-002), port `d2077ccf8`, EMR 7.x version, k8s image Java tag, Python 3.9+ env in `ci/Jenkinsfile-release`.
+  - **R.4b Maven Central via the Central Portal.** The publish scripts still call the shut-down OSSRH and ignore
+    curl errors.
+  - **R.4c Release-candidate tests.** PySparkling unit tests (after the local venv fix 1.11c), `integTest`, external
+    backend, scoring runner.
+  - **R.4d CODEOWNERS** restored and reviewed (was 5.9a).
+  - **R.4e Merges** `mm/refactoring` → `master` → `rel-3.46`.
+  - **R.4f Jenkins dry run** from `rel-3.46` with publishing off; build image still exists.
+  - **R.4g Publish and verify:** Maven Central, PyPI, S3, GitHub release; the 0.2 scoring runner and the 0.2c
+    Databricks check pass on the published artifacts.
 - **R.5 ADR-006 H2O-3 Secure 3.48.0.1.** Coordinates and repository, credentials, licensing and allowed publish
   channels, Python/R client sources, certified Java versions; supersedes ADR-001 decisions 1 and 5 and step 5.12.
 - **R.6 H2O-3 Secure 3.48.0.1.** Dependency swap per ADR-006. Verify: as R.2 on Secure, plus the 0.3 Databricks
@@ -302,8 +313,7 @@ blocking), then training lane (3.8–3.16, does not block scoring).
 - **5.8 YARN external backend** launcher on 4.x.
 - **5.9 Docs.** `migration_guide.rst` 3.46→4.x incl. Flow/REPL removal and `flowURL` behaviour; Azure Databricks pages
   updated with dedicated-mode, MOJO deployment and autoscaling notes; README badges; `REPO_INDEX.md` refresh.
-- **5.9a CODEOWNERS.** Restore `.github/CODEOWNERS` (deleted on `mm/refactoring` to avoid review requests on every
-  PR) from `master`, review the owners and add path owners for the new layout; last PR before merging into `master`.
+- **5.9a CODEOWNERS.** Moved to R.4d.
 - **5.9b Spark version support table.** One source (e.g. `gradle.properties`) for the Spark minor →
   deprecated/unsupported table now kept in both core and py-scoring `SparkVersionSupport`.
 - **5.10 Release.** Version suffixes `-4.1/-4.2/-4.3`, Maven `_2.13`, PyPI `h2o_pysparkling_4.x` and

@@ -92,6 +92,12 @@ object MOJOModelTemplate
          |${generateOutputDefinitions(outputs)}
          |
          |  //
+         |  // Default values: what the getters return when the MOJO lacks the parameter or output (a MOJO written by an
+         |  // H2O-3 version that predates it). A parameter defaults to its estimator default.
+         |  //
+         |${generateDefaultValues(parameters, outputs)}
+         |
+         |  //
          |  // Getters
          |  //
          |${generateGetters(parameters)}
@@ -119,6 +125,8 @@ object MOJOModelTemplate
          |
          |${generateMetricsOverrides(algorithmSubstitutionContext.specificMetricsClass)}""".stripMargin
     }
+
+    checkDefaults(entityName, mojoClass, defaultValues(parameters, outputs).toMap)
 
     val mojoObject = s"object $entityName extends H2OSpecificMOJOLoader[$entityName]"
 
@@ -251,9 +259,64 @@ object MOJOModelTemplate
            |            logWarning("An error occurred during setting up the '$swName' parameter. The method " +
            |              "get${swName.capitalize}() on the MOJO model object won't be able to provide the actual value.", e)
            |        }
-           |      } else if (System.getProperty("spark.testing", "false") == "true") {
-           |        throw new AssertionError("The output field '$h2oName' in does not exist.")
+           |      } else {
+           |        onMissingOutput("$h2oName")
            |      }""".stripMargin
+  }
+
+  def generateDefaultValues(parameters: Seq[Parameter], outputs: Seq[Parameter]): String = {
+    val defaults = defaultValues(parameters, outputs)
+    if (defaults.isEmpty) {
+      ""
+    } else {
+      defaults.map { case (swName, value) => s"    $swName -> $value" }.mkString("  setDefault(\n", ",\n", ")")
+    }
+  }
+
+  /** The default of every param the class defines, as Scala source: the param name and its value. */
+  def defaultValues(parameters: Seq[Parameter], outputs: Seq[Parameter]): Seq[(String, String)] = {
+    parameters.map(parameter => parameter.swName -> stringifyDefault(parameter.defaultValue)) ++
+      outputs.map(output => output.swName -> outputDefault(output))
+  }
+
+  /**
+    * Fails the generation unless every param that the generated class defines has a default its param class can save.
+    * A getter of a param without a default throws on a MOJO that lacks the value, such as one written by an older
+    * H2O-3. Spark saves every default with the model, also of params that are set, and only the nullable param classes
+    * encode `null`; any other param class with a `null` default breaks saving every model of the class. The check reads
+    * the generated source, so it covers every param definition, however it was generated.
+    */
+  private def checkDefaults(entityName: String, source: String, defaults: Map[String, String]): Unit = {
+    val definitions =
+      """(?m)^  protected val (\w+) = (\w+)\(""".r.findAllMatchIn(source).map(m => (m.group(1), m.group(2)))
+    val problems = definitions.toSeq.flatMap {
+      case (name, constructor) if !defaults.contains(name) =>
+        Some(s"$name ($constructor) has no default; add it to defaultValues.")
+      case (name, constructor) if defaults(name) == "null" && !constructor.startsWith("nullable") =>
+        Some(s"$name defaults to null, which $constructor cannot save; use a nullable param or a non-null default.")
+      case _ => None
+    }
+    if (problems.nonEmpty) {
+      throw new IllegalStateException(s"MOJOModelTemplate, $entityName:\n${problems.mkString("\n")}")
+    }
+  }
+
+  /** Enum values are held by name, since the MOJO params store enums as strings. */
+  private def stringifyDefault(value: Any): String = value match {
+    case null => "null"
+    case enumValue: java.lang.Enum[_] => s""""${enumValue.name()}""""
+    case array: Array[_] => s"Array(${array.map(stringifyDefault).mkString(", ")})"
+    case other => stringify(other)
+  }
+
+  /** An output has no default in H2O-3: not available is null, NaN for floating point, and zero or false otherwise. */
+  private def outputDefault(output: Parameter): String = output.dataType.getSimpleName match {
+    case "boolean" => "false"
+    case "byte" | "short" | "int" => "0"
+    case "long" => "0L"
+    case "float" => "Float.NaN"
+    case "double" => "Double.NaN"
+    case _ => "null"
   }
 
   protected def resolveParameterConstructorMethod(dataType: Class[_], defaultValue: Any): String = {
