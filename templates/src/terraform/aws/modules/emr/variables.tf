@@ -46,3 +46,12 @@ variable "aws_s3_bucket_name" {
   description = "Existing S3 bucket for scripts and logs (under sparkling-water/); empty creates a new bucket"
   default = ""
 }
+variable "aws_subnet_is_private" {
+  description = "true for a subnet without an internet gateway"
+  type = bool
+  default = false
+}
+variable "aws_s3_bucket_region" {
+  description = "Region of aws_s3_bucket_name; empty means aws_region"
+  default = ""
+}

@@ -39,12 +39,14 @@ Sparkling Water provides 3 templates/modules:
    - ``aws_ssh_public_key`` (optional) - public key (to be able to access EC2 instances via ssh later)
    - ``aws_vpc_id`` (mandatory) - ID of existing VPC
    - ``aws_subnet_id`` (mandatory) - ID of existing VPC subnet
+   - ``aws_subnet_is_private`` (optional) - ``true`` when the subnet has no internet gateway (NAT only); the template then creates the service access security group EMR requires. Defaults to ``false``.
    - ``aws_region`` (optional) - AWS region. Defaults to ``us-east-1``.
    - ``aws_emr_version`` (optional) - EMR version. Defaults to ``SUBST_EMR_VERSION``.
    - ``aws_core_instance_count`` (optional) - Number of worker nodes. Defaults to ``2``.
    - ``aws_instance_type`` (optional) - type of EC2 instances. Defaults to ``m5.xlarge``.
    - ``sw_version`` (optional) - Sparkling Water version. Defaults to ``SUBST_SW_VERSION``.
    - ``aws_s3_bucket_name`` (optional) - existing S3 bucket for scripts, logs and the notebook token, stored under ``sparkling-water/``. Defaults to creating a new bucket.
+   - ``aws_s3_bucket_region`` (optional) - region of ``aws_s3_bucket_name`` when it differs from ``aws_region``.
    - ``sw_package_url`` (optional) - Sparkling Water zip to install (``https://`` or ``s3://``). Defaults to the public release of ``sw_version``.
    - ``jupyter_name`` (optional) - User name for Jupyter Notebook. Defaults to ``admin``.
 
@@ -62,6 +64,7 @@ Sparkling Water provides 3 templates/modules:
    - ``aws_instance_type`` (optional) - type of EC2 instances. Defaults to ``m5.xlarge``.
    - ``sw_version`` (optional) - Sparkling Water version. Defaults to ``SUBST_SW_VERSION``.
    - ``aws_s3_bucket_name`` (optional) - existing S3 bucket for scripts, logs and the notebook token, stored under ``sparkling-water/``. Defaults to creating a new bucket.
+   - ``aws_s3_bucket_region`` (optional) - region of ``aws_s3_bucket_name`` when it differs from ``aws_region``.
    - ``sw_package_url`` (optional) - Sparkling Water zip to install (``https://`` or ``s3://``). Defaults to the public release of ``sw_version``.
    - ``jupyter_name`` (optional) - User name for Jupyter Notebook. Defaults to ``admin``.
 

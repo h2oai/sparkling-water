@@ -50,3 +50,10 @@ variable "aws_s3_bucket_name" {
   description = "Existing S3 bucket for scripts and logs (under sparkling-water/); empty creates a new bucket"
   default = ""
 }
+variable "emr_service_access_security_group_id" {
+  default = null
+}
+variable "aws_s3_bucket_region" {
+  description = "Region of aws_s3_bucket_name; empty means aws_region"
+  default = ""
+}
