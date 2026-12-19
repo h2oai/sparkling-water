@@ -13,3 +13,26 @@ spotless {
         endWithNewline()
     }
 }
+
+// The use-python plugin (2.3.0) creates the test environment with virtualenv 20.4. On Homebrew Python 3.11
+// (macOS framework install scheme) that environment has no bin/ directory and checkPython fails with
+// "Python not found". Create the environment with the standard venv module instead: the plugin reuses an
+// environment that already has an interpreter and installs the pip modules into it. CI environments under
+// -PpythonEnvBasePath already exist, so this task is skipped there.
+def pythonEnvInterpreter = {
+  def binary = python.pythonBinary ?: 'python'
+  [new File(python.envPath, "bin/${binary}"), new File(python.envPath, "Scripts/${binary}.exe")].find { it.exists() }
+}
+
+task createPythonEnv {
+  description = "Creates the Python test environment with the venv module unless it already has an interpreter"
+  onlyIf { pythonEnvInterpreter() == null }
+  doLast {
+    def binary = python.pythonBinary ?: 'python'
+    def basePython = python.pythonPath ? "${python.pythonPath}${File.separator}${binary}" : binary
+    // --clear: replaces a broken environment left behind by virtualenv
+    exec { commandLine basePython, '-m', 'venv', '--clear', python.envPath }
+  }
+}
+
+tasks.matching { it.name == 'checkPython' }.configureEach { dependsOn createPythonEnv }

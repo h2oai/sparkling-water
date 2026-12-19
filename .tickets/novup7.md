@@ -7,6 +7,7 @@ children:
   - gimiy3
   - hefot7
   - yurra7
+  - mered6
   - rarsa5
   - damiw9
   - tepik2
