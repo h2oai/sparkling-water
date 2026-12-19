@@ -1,12 +1,13 @@
 Start Sparkling Water on Amazon EMR using our Terraform Template
 ----------------------------------------------------------------
 
-**This terraform template supports only Sparkling Water builds for Apache Spark 2.4 and higher.**
+**This terraform template supports only Sparkling Water builds for Apache Spark 3.5.**
 
 Sparkling Water comes with the pre-defined Terraform templates that can be used to
 deploy Sparkling Water to Amazon EMR.
 
-Before you start, you need to have Terraform installed on your machine.
+Before you start, you need to have Terraform 1.3 or newer installed on your machine. The templates use the AWS provider 6.x.
+The master and core nodes get two 32 GiB gp3 EBS volumes each.
 If you are not familiar with Terraform, we suggest reading the `Terraform documentation <https://www.terraform.io/intro/index.html>`__.
 
 The Terraform scripts for EMR are available in the release distribution in the
@@ -19,8 +20,9 @@ Sparkling Water provides 3 templates/modules:
 
   This module accepts the following arguments:
 
-   - ``aws_access_key`` (mandatory) - access key to access AWS
-   - ``aws_secret_key`` (mandatory) - secret key to access AWS
+   - ``aws_access_key``, ``aws_secret_key``, ``aws_session_token`` (optional) - AWS credentials. When not set, the
+     default AWS credential chain is used (``AWS_PROFILE``, AWS SSO, environment variables, instance role).
+   - ``aws_tags`` (optional) - tags applied to every resource the template creates, including the EMR instances.
    - ``aws_region`` (optional) - AWS region. Defaults to ``us-east-1``
    - ``aws_availability_zone`` (optional) - AWS availability zone. Defaults to ``us-east-1e``.
    - ``aws_vpc_cidr_block`` (optional) - VPC CIDR block. Defaults to ``10.0.0.0/16``.
@@ -31,30 +33,39 @@ Sparkling Water provides 3 templates/modules:
 
   This module accepts the following arguments:
 
-   - ``aws_access_key`` (mandatory) - access key to access AWS
-   - ``aws_secret_key`` (mandatory) - secret key to access AWS
+   - ``aws_access_key``, ``aws_secret_key``, ``aws_session_token`` (optional) - AWS credentials. When not set, the
+     default AWS credential chain is used (``AWS_PROFILE``, AWS SSO, environment variables, instance role).
+   - ``aws_tags`` (optional) - tags applied to every resource the template creates, including the EMR instances.
    - ``aws_ssh_public_key`` (optional) - public key (to be able to access EC2 instances via ssh later)
    - ``aws_vpc_id`` (mandatory) - ID of existing VPC
    - ``aws_subnet_id`` (mandatory) - ID of existing VPC subnet
+   - ``aws_subnet_is_private`` (optional) - ``true`` when the subnet has no internet gateway (NAT only); the template then creates the service access security group EMR requires. Defaults to ``false``.
    - ``aws_region`` (optional) - AWS region. Defaults to ``us-east-1``.
    - ``aws_emr_version`` (optional) - EMR version. Defaults to ``SUBST_EMR_VERSION``.
    - ``aws_core_instance_count`` (optional) - Number of worker nodes. Defaults to ``2``.
    - ``aws_instance_type`` (optional) - type of EC2 instances. Defaults to ``m5.xlarge``.
    - ``sw_version`` (optional) - Sparkling Water version. Defaults to ``SUBST_SW_VERSION``.
+   - ``aws_s3_bucket_name`` (optional) - existing S3 bucket for scripts, logs and the notebook token, stored under ``sparkling-water/``. Defaults to creating a new bucket.
+   - ``aws_s3_bucket_region`` (optional) - region of ``aws_s3_bucket_name`` when it differs from ``aws_region``.
+   - ``sw_package_url`` (optional) - Sparkling Water zip to install (``https://`` or ``s3://``). Defaults to the public release of ``sw_version``.
    - ``jupyter_name`` (optional) - User name for Jupyter Notebook. Defaults to ``admin``.
 
  - ``default`` module  (**/templates/build/terraform/aws**). This module is a combination of the two previous modules. It starts the network infrastructure and starts EMR with Sparkling Water on top of it.
 
   This module accepts the following arguments:
 
-   - ``aws_access_key`` (mandatory) - access key to access AWS
-   - ``aws_secret_key`` (mandatory) - secret key to access AWS
+   - ``aws_access_key``, ``aws_secret_key``, ``aws_session_token`` (optional) - AWS credentials. When not set, the
+     default AWS credential chain is used (``AWS_PROFILE``, AWS SSO, environment variables, instance role).
+   - ``aws_tags`` (optional) - tags applied to every resource the template creates, including the EMR instances.
    - ``aws_ssh_public_key`` (optional) - public key (to be able to access EC2 instances via ssh later)
    - ``aws_region`` (optional) - AWS region. Defaults to ``us-east-1``.
    - ``aws_emr_version`` (optional) - EMR version. Defaults to ``SUBST_EMR_VERSION``.
    - ``aws_core_instance_count`` (optional) - Number of worker nodes. Defaults to ``2``.
    - ``aws_instance_type`` (optional) - type of EC2 instances. Defaults to ``m5.xlarge``.
    - ``sw_version`` (optional) - Sparkling Water version. Defaults to ``SUBST_SW_VERSION``.
+   - ``aws_s3_bucket_name`` (optional) - existing S3 bucket for scripts, logs and the notebook token, stored under ``sparkling-water/``. Defaults to creating a new bucket.
+   - ``aws_s3_bucket_region`` (optional) - region of ``aws_s3_bucket_name`` when it differs from ``aws_region``.
+   - ``sw_package_url`` (optional) - Sparkling Water zip to install (``https://`` or ``s3://``). Defaults to the public release of ``sw_version``.
    - ``jupyter_name`` (optional) - User name for Jupyter Notebook. Defaults to ``admin``.
 
 

@@ -3,8 +3,13 @@
 ##
 provider "aws" {
   region = var.aws_region
+  # null credentials fall back to the default chain (AWS_PROFILE, SSO, environment, instance role)
   access_key = var.aws_access_key
   secret_key = var.aws_secret_key
+  token = var.aws_session_token
+  default_tags {
+    tags = var.aws_tags
+  }
 }
 
 ##
@@ -14,8 +19,6 @@ resource "aws_vpc" "main" {
   cidr_block = var.aws_vpc_cidr_block
   enable_dns_hostnames = true
   enable_dns_support = true
-  enable_classiclink = false
-  enable_classiclink_dns_support = false
 
   tags = {
     Name = "SparklingWaterDeployment"
