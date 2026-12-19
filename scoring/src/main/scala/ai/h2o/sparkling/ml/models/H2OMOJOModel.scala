@@ -113,6 +113,7 @@ abstract class H2OMOJOModel
 
   setDefault(
     modelDetails -> null,
+    modelSummary -> null,
     trainingMetrics -> Map.empty[String, Double],
     trainingMetricsObject -> null,
     validationMetrics -> Map.empty[String, Double],
