@@ -48,3 +48,7 @@ Consequences:
 - Local workaround on an affected Mac: `SPARK_LOCAL_IP=127.0.0.1` for the `local-cluster` suites, the same idea as the loopback driver address already in `ci/databricksTests/run_local.sh`. I have not validated it for the whole `core` module, so it is not proposed as a build default.
 
 Ticket left open until the probe has been run on a second affected machine.
+
+## Note 2026-12-19T00:08:29Z
+
+Probe 2026-12-18 on the Mac used for the PySparkling runs (yurra7; macOS 27.2.1, JDK 11): transfer to own non-loopback address bodyFirst 200/200; write control inOrder 200/200; transfer to 127.0.0.1 inOrder 200/200. Same signature as the 2026-12-14 machine. SPARK_LOCAL_IP=127.0.0.1 made the PySparkling MOJO pipeline tests pass (7/7) where the default host failed with 'Too large frame'. Unknown whether this is a different physical machine from the 2026-12-14 run.
