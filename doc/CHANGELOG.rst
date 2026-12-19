@@ -13,6 +13,7 @@ This is the last Sparkling Water release built on open-source H2O-3. The next re
    -  Upgrade H2O to 3.46.0.11 (adds the GLM parameters ``control_variables`` and ``remove_offset_effects``)
    -  Upgrade the MOJO2 runtime to 2.9.3 (updated Apache Commons dependencies)
    -  EMR Terraform templates default to ``emr-7.0.0`` (Spark 3.5.0) and pin all Spark processes to Java 8
+   -  EMR Terraform templates: AWS provider 6.x, SSO credentials, resource tags, gp3 disks, private subnets and an existing S3 bucket
 
 -  Bug
 

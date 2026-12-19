@@ -1,6 +1,6 @@
 ---
 id: vogat7
-status: in_progress
+status: closed
 type: bug
 effort: easy
 created: 2026-12-17T02:30:15Z
@@ -17,3 +17,7 @@ Verify: `terraform init && terraform validate` and `terraform plan` with SSO cre
 ## Note 2026-12-19T01:38:16Z
 
 Template: versions.tf (terraform >= 1.3, aws ~> 6.0) in root and every module; ClassicLink args removed; provider credentials optional (null = default chain) + aws_session_token; aws_tags -> provider default_tags; gp3 ebs_config (2x32 GiB, EMR's default capacity for m5.xlarge) on master and core groups (DevOps requirement with the three h2o tags); aws_s3_object instead of aws_s3_bucket_object, bucket/object ACLs dropped (new buckets disable ACLs); unquoted depends_on; sw_package_url (https or s3) to test unreleased builds; modules/emr/variables.tf added to substituteTerraform (its SUBST_ defaults were never replaced). terraform validate passes for root, modules/emr, modules/network with provider 6.75.0. Benchmarks left out: ticket lomde5.
+
+## Note 2026-12-19T03:40:07Z
+
+EMR run 2026-12-18 (account 017820685726, us-east-1, existing VPC private subnet, bucket test-emr-sparkling-water in us-west-2, tags h2o/owner, h2o/environment=dev, h2o/scheduling=self-managed, gp3 on both node groups per DevOps): SCP no longer blocks RunInstances. Fixed along the way: service access SG + 9443 rule for private subnets; per-object region for a bucket in another region; bootstrap 'pip install -U requests' fails on AL2023 (rpm); Jupyter step used /opt/conda/bin/jupyterhub (EMR 7: /opt/mamba/bin, hub DB in the hub's cwd /home/jovyan); PySparkling zip pattern also matched the scoring zip; swapped SG outputs; newline in notebook URL. Final clean 'terraform apply' of the committed template: 13 resources, cluster WAITING, Jupyter step OK, all EBS gp3 (6x32 GiB data, 3x15 GiB root), tags on cluster. Smoke (spark-submit with template's spark-defaults): Spark 3.5.0-amzn-0, driver Java 1.8.0_514, executors JAVA_HOME /usr/lib/jvm/java-1.8.0, H2OContext, GLM+GBM scored 500 rows, MOJO save/load 0 mismatches. terraform destroy: 13 destroyed; S3 prefixes removed; no EMR clusters, SGs, roles or key pairs left.
