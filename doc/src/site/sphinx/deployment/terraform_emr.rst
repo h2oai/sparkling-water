@@ -44,6 +44,7 @@ Sparkling Water provides 3 templates/modules:
    - ``aws_core_instance_count`` (optional) - Number of worker nodes. Defaults to ``2``.
    - ``aws_instance_type`` (optional) - type of EC2 instances. Defaults to ``m5.xlarge``.
    - ``sw_version`` (optional) - Sparkling Water version. Defaults to ``SUBST_SW_VERSION``.
+   - ``aws_s3_bucket_name`` (optional) - existing S3 bucket for scripts, logs and the notebook token, stored under ``sparkling-water/``. Defaults to creating a new bucket.
    - ``sw_package_url`` (optional) - Sparkling Water zip to install (``https://`` or ``s3://``). Defaults to the public release of ``sw_version``.
    - ``jupyter_name`` (optional) - User name for Jupyter Notebook. Defaults to ``admin``.
 
@@ -60,6 +61,7 @@ Sparkling Water provides 3 templates/modules:
    - ``aws_core_instance_count`` (optional) - Number of worker nodes. Defaults to ``2``.
    - ``aws_instance_type`` (optional) - type of EC2 instances. Defaults to ``m5.xlarge``.
    - ``sw_version`` (optional) - Sparkling Water version. Defaults to ``SUBST_SW_VERSION``.
+   - ``aws_s3_bucket_name`` (optional) - existing S3 bucket for scripts, logs and the notebook token, stored under ``sparkling-water/``. Defaults to creating a new bucket.
    - ``sw_package_url`` (optional) - Sparkling Water zip to install (``https://`` or ``s3://``). Defaults to the public release of ``sw_version``.
    - ``jupyter_name`` (optional) - User name for Jupyter Notebook. Defaults to ``admin``.
 

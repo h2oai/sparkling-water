@@ -42,3 +42,7 @@ variable "sw_package_url" {
   description = "Sparkling Water zip (https:// or s3://); empty means the public release of sw_version"
   default = ""
 }
+variable "aws_s3_bucket_name" {
+  description = "Existing S3 bucket for scripts and logs (under sparkling-water/); empty creates a new bucket"
+  default = ""
+}
