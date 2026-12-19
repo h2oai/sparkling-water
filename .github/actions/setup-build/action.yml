@@ -1,0 +1,69 @@
+name: Set up build tools
+description: Java, Python and the Gradle dependency cache for one Spark version
+
+inputs:
+  spark-version:
+    description: Spark major version, for example 3.5
+    required: true
+  python-versions:
+    description: Python versions to put on PATH, separated by spaces. The last one becomes "python".
+    default: "3.8"
+
+outputs:
+  gradle-cache-key:
+    description: Key to save the Gradle dependencies under
+    value: ${{ steps.gradle.outputs.cache-primary-key }}
+  gradle-cache-hit:
+    description: Whether that exact key was restored
+    value: ${{ steps.gradle.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Java 8 (Temurin)
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+      with:
+        distribution: temurin
+        java-version: "8"
+
+    - name: Choose where each Python comes from
+      id: python
+      shell: bash
+      env:
+        VERSIONS: ${{ inputs.python-versions }}
+      run: |
+        # setup-python has no 3.6 or 3.7 for this runner image.
+        {
+          echo "conda=$(tr ' ' '\n' <<< "$VERSIONS" | grep -xE '3\.[67]' | xargs)"
+          echo "hosted<<EOF"
+          tr ' ' '\n' <<< "$VERSIONS" | grep -vxE '3\.[67]' || true
+          echo "EOF"
+        } | tee -a "$GITHUB_OUTPUT"
+
+    - name: Set up Python ${{ steps.python.outputs.conda }} (conda-forge)
+      if: steps.python.outputs.conda != ''
+      shell: bash
+      env:
+        VERSIONS: ${{ steps.python.outputs.conda }}
+      run: |
+        for version in $VERSIONS; do
+          "$CONDA/bin/conda" create --yes --quiet --prefix "$RUNNER_TEMP/python-$version" \
+            --override-channels --channel conda-forge "python=$version" pip setuptools virtualenv
+          echo "$RUNNER_TEMP/python-$version/bin" >> "$GITHUB_PATH"
+        done
+
+    - name: Set up Python (setup-python)
+      if: steps.python.outputs.hosted != ''
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+      with:
+        python-version: ${{ steps.python.outputs.hosted }}
+
+    - name: Restore Gradle dependencies
+      id: gradle
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      with:
+        path: |
+          ~/.gradle/caches/modules-2
+          ~/.gradle/wrapper
+        key: gradle-spark-${{ inputs.spark-version }}-${{ hashFiles('**/*.gradle', '**/gradle*.properties') }}
+        restore-keys: gradle-spark-${{ inputs.spark-version }}-
