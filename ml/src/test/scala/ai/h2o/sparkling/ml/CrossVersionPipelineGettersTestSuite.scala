@@ -78,6 +78,10 @@ class CrossVersionPipelineGettersTestSuite extends AnyFunSuite with SparkTestCon
     assert(model.getControlVariables() == null)
     assert(!model.getRemoveOffsetEffects())
     assert(model.getScoringHistoryUnrestrictedModel() == null)
+    // Added in H2O-3 3.48.0.1: a metrics output (a map and an object, as the training metrics) and its summary.
+    assert(model.getCrossValidationMetricsUnrestrictedModel() == Map.empty)
+    assert(model.getCrossValidationMetricsUnrestrictedModelObject() == null)
+    assert(model.getCrossValidationMetricsSummaryUnrestrictedModel() == null)
     // Saved values are not replaced by defaults.
     assert(model.getFamily() == "binomial")
     assert(model.getSeed() == 42L)

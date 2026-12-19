@@ -231,8 +231,8 @@ object MOJOModelTemplate
        |              "get${swName.capitalize}() and get${objectName.capitalize}() on the MOJO model object won't be " +
        |              "able to provide the actual value.", e)
        |        }
-       |      } else if (System.getProperty("spark.testing", "false") == "true") {
-       |        throw new AssertionError("The output field '$h2oName' in does not exist.")
+       |      } else {
+       |        onMissingOutput("$h2oName")
        |      }""".stripMargin
   }
 
@@ -276,7 +276,13 @@ object MOJOModelTemplate
   /** The default of every param the class defines, as Scala source: the param name and its value. */
   def defaultValues(parameters: Seq[Parameter], outputs: Seq[Parameter]): Seq[(String, String)] = {
     parameters.map(parameter => parameter.swName -> stringifyDefault(parameter.defaultValue)) ++
-      outputs.map(output => output.swName -> outputDefault(output))
+      outputs.flatMap {
+        // As H2OMOJOModel's trainingMetrics and trainingMetricsObject: an empty map (the Python getter rejects null)
+        // and no object.
+        case output if isMetricsOutput(output) =>
+          Seq(output.swName -> "Map.empty[String, Double]", metricsObjectName(output) -> "null")
+        case output => Seq(output.swName -> outputDefault(output))
+      }
   }
 
   /**
