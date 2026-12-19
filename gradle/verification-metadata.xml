@@ -11,6 +11,9 @@
          <trust group="^(?!ai[.]h2o$).*$" regex="true"/>
          <trust group="ai.h2o" name="^(?!h2o-).*$" regex="true"/>
          <trust group="ai.h2o" name="^h2o-.*$" version="^(?!3[.]48[.]0[.]1$).*$" regex="true"/>
+         <!-- IntelliJ, the idea and the eclipse tasks download these. They are never on a classpath. -->
+         <trust file=".*-sources[.]jar" regex="true"/>
+         <trust file=".*-javadoc[.]jar" regex="true"/>
       </trusted-artifacts>
    </configuration>
    <components>
