@@ -125,6 +125,21 @@ if (!(loadedVersion ==~ /\d+\.\d+\.\d+\.\d+-\d+(\.\d+)?-\d+\.\d+/)) {
   "not '${project.properties.get("version")}'.")
 }
 
+// gradle/verification-metadata.xml pins the checksums of the H2O-3 modules of one release and trusts every other
+// version, so after a version change it would verify nothing. Fail instead. Master and -SNAPSHOT builds of H2O-3 change
+// with every build and are not pinned. --write-verification-metadata writes no checksums for a trusted version, so the
+// version in the file's ai.h2o h2o-* trust rule has to be changed first.
+def pinnedH2OVersion = "${h2oMajorVersion}.${h2oBuild}"
+if (h2oMajorName != "master" && !h2oBuild.endsWith("-SNAPSHOT") &&
+gradle.startParameter.writeDependencyVerifications.isEmpty() &&
+gradle.startParameter.dependencyVerificationMode != org.gradle.api.artifacts.verification.DependencyVerificationMode.OFF &&
+!file("gradle/verification-metadata.xml").text.contains("name=\"h2o-core\" version=\"${pinnedH2OVersion}\"")) {
+  throw new GradleException("gradle/verification-metadata.xml has no checksums for H2O-3 ${pinnedH2OVersion}. " +
+  "When changing the H2O-3 version: put ${pinnedH2OVersion} into the version of the ai.h2o h2o-* <trust> rule " +
+  "in that file, check the Maven repository path in build.gradle and h2oPythonWheelSha256, then run " +
+  "./gradlew --write-verification-metadata sha256 resolveDependencies and review the new entries.")
+}
+
 configure(allprojects) { project ->
   apply plugin: 'idea'
   apply plugin: 'eclipse'
@@ -188,10 +203,14 @@ configure(subprojects) { project ->
     }
 
     // H2O-3 Secure is not on Maven Central. The H2O-3 modules are resolved from the Maven repository published with
-    // the H2O-3 build, and that repository serves nothing else.
+    // the H2O-3 build, and that repository serves nothing else. For 3.48.0.1 that is maven-lic: the build with the
+    // licence check (tag gha-secure-3.48.0.1-license-backport-mvn). maven/ next to it holds the September build of the
+    // same version without the check; gradle/verification-metadata.xml rejects its jars. H2O-3 master builds have no
+    // maven-lic, like their Python wheel (py/build.gradle) they come from the download page.
+    def h2oMavenRepository = h2oMajorName == "master" ? "maven" : "maven-lic"
     h2oRepositories << maven {
       name = "h2oRelease"
-      url "${h2oReleaseLocation}/maven/repo/"
+      url "${h2oReleaseLocation}/${h2oMavenRepository}/repo/"
       content {
         includeVersionByRegex("ai\\.h2o", "h2o-.*", h2oModuleVersion)
       }

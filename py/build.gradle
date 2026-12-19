@@ -79,7 +79,13 @@ task createVersionFile {
 //
 def h2oPythonWheelPackageLocation() {
   // H2O-3 wheels are py3-only since 3.48.
-  return "${h2oReleaseLocation}/Python/h2o-${h2oVersion}-py3-none-any.whl"
+  def wheel = "h2o-${h2oVersion}-py3-none-any.whl"
+  if (h2oMajorName == "master") {
+    return "${h2oReleaseLocation}/Python/${wheel}"
+  }
+  // The wheel of the H2O-3 Secure 3.48.0.1 build with the licence check is published on PyPI only. The wheel on the
+  // download page is the September build of the same version, without the check. h2oPythonWheelSha256 decides.
+  return "https://files.pythonhosted.org/packages/py3/h/h2o/${wheel}"
 }
 
 static def sha256(File file) {
