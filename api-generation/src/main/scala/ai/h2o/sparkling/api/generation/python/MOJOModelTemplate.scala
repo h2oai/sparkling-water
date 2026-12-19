@@ -60,7 +60,9 @@ object MOJOModelTemplate
       "ai.h2o.sparkling.ml.models.H2OMOJOSettings.H2OMOJOSettings",
       "ai.h2o.sparkling.ml.params.H2OTypeConverters.H2OTypeConverters",
       "ai.h2o.sparkling.H2ODataFrameConverters.H2ODataFrameConverters") ++
-      explicitFields.map(field => s"ai.h2o.sparkling.ml.params.$field.$field")
+      explicitFields.map(field => s"ai.h2o.sparkling.ml.params.$field.$field") ++
+      (if (outputs.exists(isMetricsOutput)) Seq("ai.h2o.sparkling.ml.metrics.H2OMetricsFactory.H2OMetricsFactory")
+       else Seq.empty)
 
     val entitySubstitutionContext = EntitySubstitutionContext(namespace, entityName, parents, imports)
 
@@ -85,8 +87,28 @@ object MOJOModelTemplate
          |""".stripMargin +
         generateGetterMethods(parameters) +
         "\n\n    # Outputs\n" +
-        generateGetterMethods(outputs)
+        generateOutputGetterMethods(outputs)
     }
+  }
+
+  private def generateOutputGetterMethods(outputs: Seq[Parameter]): String = {
+    outputs
+      .map {
+        case output if isMetricsOutput(output) =>
+          val mapGetter = s"get${output.swName.capitalize}"
+          val objectGetter = s"get${metricsObjectName(output).capitalize}"
+          s"""
+             |    def $mapGetter(self):
+             |        value = self._java_obj.$mapGetter()
+             |        return H2OTypeConverters.scalaMapStringStringToDictStringAny(value)
+             |
+             |
+             |    def $objectGetter(self):
+             |        value = self._java_obj.$objectGetter()
+             |        return H2OMetricsFactory.fromJavaObject(value)""".stripMargin
+        case output => generateGetterMethods(Seq(output))
+      }
+      .mkString("\n\n")
   }
 
   private def generateGetterMethods(parameters: Seq[Parameter]): String = {

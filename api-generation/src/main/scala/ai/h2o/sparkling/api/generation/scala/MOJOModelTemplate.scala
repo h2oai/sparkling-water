@@ -43,6 +43,14 @@ object MOJOModelTemplate
     val explicitFieldImplementations = parameterSubstitutionContext.explicitFields.flatMap(_.mojoImplementation) ++
       parameterSubstitutionContext.deprecatedFields.flatMap(_.mojoImplementation)
 
+    val specificMetricsClass = algorithmSubstitutionContext.specificMetricsClass
+    val metricsClass = specificMetricsClass.getOrElse("H2OMetrics")
+    val generalMetricsImport = if (specificMetricsClass.isEmpty && outputs.exists(isMetricsOutput)) {
+      Seq("ai.h2o.sparkling.ml.metrics.H2OMetrics")
+    } else {
+      Seq.empty
+    }
+
     val imports = Seq(
       "com.google.gson.JsonObject",
       "ai.h2o.sparkling.ml.params.ParameterConstructorMethods",
@@ -50,7 +58,8 @@ object MOJOModelTemplate
       "org.apache.spark.expose.Logging",
       "ai.h2o.sparkling.utils.DataFrameSerializationWrappers._") ++
       explicitFieldImplementations.map(explicitField => s"ai.h2o.sparkling.ml.params.$explicitField") ++
-      algorithmSubstitutionContext.specificMetricsClass.map(metrics => s"ai.h2o.sparkling.ml.metrics.$metrics")
+      specificMetricsClass.map(metrics => s"ai.h2o.sparkling.ml.metrics.$metrics") ++
+      generalMetricsImport
 
     val parents = Seq(
       algorithmSubstitutionContext.algorithmType
@@ -80,7 +89,7 @@ object MOJOModelTemplate
          |  //
          |  // Output definitions
          |  //
-         |${generateParameterDefinitions(outputs)}
+         |${generateOutputDefinitions(outputs)}
          |
          |  //
          |  // Getters
@@ -90,7 +99,7 @@ object MOJOModelTemplate
          |  //
          |  // Output Getters
          |  //
-         |${generateGetters(outputs)}
+         |${generateOutputGetters(outputs, metricsClass)}
          |
          |  override private[sparkling] def setSpecificParams(h2oMojo: MojoModel): Unit = {
          |    super.setSpecificParams(h2oMojo)
@@ -158,23 +167,82 @@ object MOJOModelTemplate
       .mkString("\n\n")
   }
 
+  def generateOutputDefinitions(outputs: Seq[Parameter]): String = {
+    outputs
+      .map {
+        case output if isMetricsOutput(output) =>
+          val comment = if (output.comment.endsWith(".")) output.comment else output.comment + "."
+          s"""  protected val ${output.swName} = mapStringDoubleParam(
+             |    name = "${output.swName}",
+             |    doc = \"\"\"$comment The metrics of the Double type represented as a map.\"\"\")
+             |
+             |  protected val ${metricsObjectName(output)} = nullableMetricsParam(
+             |    name = "${metricsObjectName(output)}",
+             |    doc = \"\"\"$comment The metrics in a strongly typed object.\"\"\")""".stripMargin
+        case output => generateParameterDefinitions(Seq(output))
+      }
+      .mkString("\n\n")
+  }
+
+  def generateOutputGetters(outputs: Seq[Parameter], metricsClass: String): String = {
+    outputs
+      .map {
+        case output if isMetricsOutput(output) =>
+          val objectName = metricsObjectName(output)
+          s"""  def get${output.swName.capitalize}(): Map[String, Double] = $$(${output.swName})
+             |
+             |  def get${objectName.capitalize}(): $metricsClass = {
+             |    val value = $$($objectName)
+             |    if (value == null) null else value.asInstanceOf[$metricsClass]
+             |  }""".stripMargin
+        case output => generateGetters(Seq(output))
+      }
+      .mkString("\n\n")
+  }
+
   def generateOutputParameterAssignments(outputs: Seq[Parameter]): String = {
     outputs
-      .map { output =>
-        val h2oName = output.h2oName
-        val swName = output.swName
-        val value = output.dataType.getSimpleName match {
-          case "boolean" => s"""outputSection.get("$h2oName").getAsBoolean()"""
-          case "byte" => s"""outputSection.get("$h2oName").getAsByte()"""
-          case "short" => s"""outputSection.get("$h2oName").getAsShort()"""
-          case "int" => s"""outputSection.get("$h2oName").getAsInt()"""
-          case "long" => s"""outputSection.get("$h2oName").getAsLong()"""
-          case "float" => s"""outputSection.get("$h2oName").getAsFloat()"""
-          case "double" => s"""outputSection.get("$h2oName").getAsDouble()"""
-          case "double[]" => s"""jsonFieldToDoubleArray(outputSection, "$h2oName")"""
-          case "TwoDimTableV3" => s"""toWrapper(jsonFieldToDataFrame(outputSection, "$h2oName"))"""
-        }
-        s"""      if (outputSection.has("$h2oName")) {
+      .map {
+        case output if isMetricsOutput(output) => generateMetricsOutputAssignment(output)
+        case output => generateOutputParameterAssignment(output)
+      }
+      .mkString("\n\n")
+  }
+
+  private def generateMetricsOutputAssignment(output: Parameter): String = {
+    val h2oName = output.h2oName
+    val swName = output.swName
+    val objectName = metricsObjectName(output)
+    s"""      if (outputSection.has("$h2oName")) {
+       |        try {
+       |          set("$swName", extractMetrics(outputSection, "$h2oName"))
+       |          set("$objectName", extractMetricsObject(outputSection, "$h2oName"))
+       |        } catch {
+       |          case e: Throwable if System.getProperty("spark.testing", "false") != "true" =>
+       |            logWarning("An error occurred during setting up the '$swName' parameter. The methods " +
+       |              "get${swName.capitalize}() and get${objectName.capitalize}() on the MOJO model object won't be " +
+       |              "able to provide the actual value.", e)
+       |        }
+       |      } else if (System.getProperty("spark.testing", "false") == "true") {
+       |        throw new AssertionError("The output field '$h2oName' in does not exist.")
+       |      }""".stripMargin
+  }
+
+  private def generateOutputParameterAssignment(output: Parameter): String = {
+    val h2oName = output.h2oName
+    val swName = output.swName
+    val value = output.dataType.getSimpleName match {
+      case "boolean" => s"""outputSection.get("$h2oName").getAsBoolean()"""
+      case "byte" => s"""outputSection.get("$h2oName").getAsByte()"""
+      case "short" => s"""outputSection.get("$h2oName").getAsShort()"""
+      case "int" => s"""outputSection.get("$h2oName").getAsInt()"""
+      case "long" => s"""outputSection.get("$h2oName").getAsLong()"""
+      case "float" => s"""outputSection.get("$h2oName").getAsFloat()"""
+      case "double" => s"""outputSection.get("$h2oName").getAsDouble()"""
+      case "double[]" => s"""jsonFieldToDoubleArray(outputSection, "$h2oName")"""
+      case "TwoDimTableV3" => s"""toWrapper(jsonFieldToDataFrame(outputSection, "$h2oName"))"""
+    }
+    s"""      if (outputSection.has("$h2oName")) {
            |        try {
            |          val extractedValue = $value
            |          set("$swName", extractedValue)
@@ -186,8 +254,6 @@ object MOJOModelTemplate
            |      } else if (System.getProperty("spark.testing", "false") == "true") {
            |        throw new AssertionError("The output field '$h2oName' in does not exist.")
            |      }""".stripMargin
-      }
-      .mkString("\n\n")
   }
 
   protected def resolveParameterConstructorMethod(dataType: Class[_], defaultValue: Any): String = {
