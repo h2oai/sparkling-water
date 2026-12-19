@@ -6,6 +6,7 @@ effort: normal
 children:
   - gimiy3
   - vogat7
+  - lomde5
   - hefot7
   - yurra7
   - rarsa5

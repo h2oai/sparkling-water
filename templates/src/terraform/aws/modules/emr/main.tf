@@ -6,6 +6,8 @@ module "emr_security" {
 
   aws_access_key = var.aws_access_key
   aws_secret_key = var.aws_secret_key
+  aws_session_token = var.aws_session_token
+  aws_tags = var.aws_tags
   aws_region = var.aws_region
 
   aws_vpc_id = var.aws_vpc_id
@@ -17,6 +19,8 @@ module "emr_deployment" {
 
   aws_access_key = var.aws_access_key
   aws_secret_key = var.aws_secret_key
+  aws_session_token = var.aws_session_token
+  aws_tags = var.aws_tags
   aws_region = var.aws_region
   aws_ssh_public_key = var.aws_ssh_public_key
 
@@ -24,6 +28,7 @@ module "emr_deployment" {
   aws_subnet_id = var.aws_subnet_id
 
   sw_version = var.sw_version
+  sw_package_url = var.sw_package_url
   aws_core_instance_count = var.aws_core_instance_count
   aws_instance_type = var.aws_instance_type
   aws_emr_version = var.aws_emr_version

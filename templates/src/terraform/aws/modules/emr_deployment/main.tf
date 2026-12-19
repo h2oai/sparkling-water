@@ -3,8 +3,13 @@
 ##
 provider "aws" {
   region = var.aws_region
+  # null credentials fall back to the default chain (AWS_PROFILE, SSO, environment, instance role)
   access_key = var.aws_access_key
   secret_key = var.aws_secret_key
+  token = var.aws_session_token
+  default_tags {
+    tags = var.aws_tags
+  }
 }
 
 data "aws_vpc" "main" {
@@ -20,17 +25,15 @@ resource "aws_key_pair" "key" {
 }
 
 resource "aws_s3_bucket" "sw_bucket" {
-  acl = "private"
   force_destroy = true
   tags = {
     Name        = "SparklingWaterDeploymentBucket"
   }
 }
 
-resource "aws_s3_bucket_object" "install_pysparkling" {
+resource "aws_s3_object" "install_pysparkling" {
   bucket = aws_s3_bucket.sw_bucket.id
   key = "install_sw.sh"
-  acl = "private"
   content = <<EOF
 
 #!/bin/bash
@@ -44,7 +47,11 @@ sudo python3 -m pip install -U scikit-learn
 mkdir -p /home/hadoop/h2o
 cd /home/hadoop/h2o
 
-wget https://s3.amazonaws.com/h2o-release/sparkling-water/spark-SUBST_SPARK_MAJOR_VERSION/SUBST_S3_PATH${var.sw_version}/sparkling-water-${var.sw_version}.zip
+SW_PACKAGE_URL="${var.sw_package_url == "" ? "https://s3.amazonaws.com/h2o-release/sparkling-water/spark-SUBST_SPARK_MAJOR_VERSION/SUBST_S3_PATH${var.sw_version}/sparkling-water-${var.sw_version}.zip" : var.sw_package_url}"
+case "$SW_PACKAGE_URL" in
+  s3://*) aws s3 cp "$SW_PACKAGE_URL" sparkling-water-${var.sw_version}.zip ;;
+  *) wget -O sparkling-water-${var.sw_version}.zip "$SW_PACKAGE_URL" ;;
+esac
 
 unzip -o sparkling-water-${var.sw_version}.zip 1> /dev/null & wait
 
@@ -55,10 +62,9 @@ export MASTER="yarn-client"
 EOF
 }
 
-resource "aws_s3_bucket_object" "juputer_init_script" {
+resource "aws_s3_object" "juputer_init_script" {
   bucket = "${aws_s3_bucket.sw_bucket.id}"
   key    = "setup_jupyter.sh"
-  acl = "private"
   content = <<EOF
 
   #!/bin/bash
@@ -76,7 +82,7 @@ resource "aws_s3_bucket_object" "juputer_init_script" {
    ADMIN_TOKEN=$(sudo docker exec jupyterhub /opt/conda/bin/jupyterhub token jovyan | tail -1)
    curl -XPOST --silent -k https://$(hostname):9443/hub/api/users/$1 -H "Authorization: token $ADMIN_TOKEN" | jq .
    curl -XPOST --silent -k https://$(hostname):9443/hub/api/users/$1/server -H "Authorization: token $ADMIN_TOKEN"
-   echo $ADMIN_TOKEN | aws s3 cp - ${format("s3://%s/user.token", aws_s3_bucket.sw_bucket.bucket)} --acl private --content-type "text/plain"
+   echo $ADMIN_TOKEN | aws s3 cp - ${format("s3://%s/user.token", aws_s3_bucket.sw_bucket.bucket)} --content-type "text/plain"
 
     PYSPARKLING_ZIP=$(find /home/hadoop/h2o/ -name h2o_pysparkling_*.zip)
     SPARKLING_WATER_JAR=$(find /home/hadoop/h2o/ -name sparkling-water-assembly_*-all.jar)
@@ -90,10 +96,10 @@ resource "aws_s3_bucket_object" "juputer_init_script" {
 EOF
 }
 
-data "aws_s3_bucket_object" "user_token" {
+data "aws_s3_object" "user_token" {
   bucket = aws_s3_bucket.sw_bucket.bucket
   key    = "user.token"
-  depends_on = ["aws_emr_cluster.sparkling-water-cluster"]
+  depends_on = [aws_emr_cluster.sparkling-water-cluster]
 }
 
 resource "aws_emr_cluster" "sparkling-water-cluster" {
@@ -115,11 +121,21 @@ resource "aws_emr_cluster" "sparkling-water-cluster" {
 
   master_instance_group {
     instance_type = var.aws_instance_type
+    ebs_config {
+      size = 32
+      type = "gp3"
+      volumes_per_instance = 2
+    }
   }
 
   core_instance_group {
     instance_type = var.aws_instance_type
     instance_count = var.aws_core_instance_count
+    ebs_config {
+      size = 32
+      type = "gp3"
+      volumes_per_instance = 2
+    }
   }
 
   tags = {
