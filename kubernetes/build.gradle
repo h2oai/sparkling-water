@@ -23,15 +23,19 @@ ext {
 task createExternalBackendDockerfile(type: Dockerfile) {
   destFile = outputFileExternalBackend
   if (h2oMajorName == "bleeding_edge") {
-    from "openjdk:11"
+    from "eclipse-temurin:11-jre-jammy"
     runCommand "mkdir -p /opt/h2oai/h2o-3/"
     copyFile("h2o.jar", "/opt/h2oai/h2o-3/")
   } else {
     from "h2oai/h2o-open-source-k8s:${h2oMajorVersion}.${h2oBuild}"
   }
   copyFile("sparkling-water-assembly-extensions_${scalaBaseVersion}-${version}-all.jar", "/opt/h2oai/h2o-3/")
+  // h2o.jar opens these packages itself, but only when it's started with -jar. H2O needs them on Java 17.
   defaultCommand(
     "java",
+    "--add-opens=java.base/java.lang=ALL-UNNAMED",
+    "--add-opens=java.base/java.util=ALL-UNNAMED",
+    "--add-opens=java.base/java.lang.reflect=ALL-UNNAMED",
     "-cp",
     "/opt/h2oai/h2o-3/sparkling-water-assembly-extensions_${scalaBaseVersion}-${version}-all.jar:/opt/h2oai/h2o-3/h2o.jar",
     "-XX:+UseContainerSupport",

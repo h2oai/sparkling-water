@@ -32,9 +32,8 @@ This is the last Sparkling Water release built on open-source H2O-3. The next re
    -  ``NullableMatrixArrayParam`` saves a non-square matrix (for example DeepLearning ``initialWeights``) with swapped dimensions, so the saved pipeline fails to load.
    -  ``H2OWord2Vec`` has no ``preTrained`` parameter.
    -  The Spark to H2OFrame data exchange test suite has not run since 2020; re-enabled, 82 of 462 tests fail and are not yet triaged.
+   -  Java 17: besides Spark's standard ``--add-opens`` options, the Spark driver and executors need ``--add-exports=java.base/sun.net.www.protocol.http=ALL-UNNAMED --add-exports=java.base/sun.net.www.protocol.https=ALL-UNNAMED``, for example in ``spark.driver.extraJavaOptions`` and ``spark.executor.extraJavaOptions``. Sparkling Water creates these URL handlers directly; without the options, ``H2OContext.getOrCreate()`` fails with ``IllegalAccessError``, and with them on the driver only, converting a DataFrame to an H2OFrame fails on the executors.
 
-Change Log
-==========
 v3.46.0.6-1 (2024-11-18)
 ------------------------
 Downloads:
@@ -56,8 +55,6 @@ Downloads:
 
    -  `#5753 <https://github.com/h2oai/sparkling-water/issues/5753>`__ - Remove HGLM parameters from the GLM algorithm
 
-Change Log
-==========
 v3.46.0.5-1 (2024-09-30)
 ------------------------
 Downloads:
