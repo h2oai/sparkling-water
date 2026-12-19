@@ -30,6 +30,9 @@ trait HasMonotoneConstraintsOnMOJO extends ParameterConstructorMethods with Spec
     "monotoneConstraints",
     "A key must correspond to a feature name and value could be 1 or -1")
 
+  // A MOJO written by an older H2O-3 may lack the parameter.
+  setDefault(monotoneConstraints -> null)
+
   def getMonotoneConstraints(): Map[String, Double] = $(monotoneConstraints)
 
   override private[sparkling] def setSpecificParams(h2oMojo: MojoModel): Unit = {
