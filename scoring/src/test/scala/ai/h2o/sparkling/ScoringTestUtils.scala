@@ -19,8 +19,9 @@ package ai.h2o.sparkling
 
 import ai.h2o.sparkling.ml.models.H2OMOJOModel
 import ai.h2o.sparkling.utils.DataFrameSerializationWrappers.{DataFrameArraySerializationWrapper, DataFrameSerializationWrapper}
+import org.apache.spark.ml.linalg.Vector
 import org.apache.spark.ml.param.Params
-import org.apache.spark.sql.DataFrame
+import org.apache.spark.sql.{DataFrame, Row}
 import org.apache.spark.sql.types.{ArrayType, DataType, MapType, StructType}
 
 import scala.collection.JavaConverters._
@@ -48,6 +49,79 @@ object ScoringTestUtils {
     val missing = expected.exceptAll(produced).count()
     val extra = produced.exceptAll(expected).count()
     assert(missing == 0 && extra == 0, s"$missing expected rows are missing and $extra produced rows are extra.")
+  }
+
+  /**
+    * How far a stored floating-point value may be from the produced one, relative to the larger of the two and to 1.
+    * The differences this allows for are in the last bit; a wrong prediction is off by many orders of magnitude more.
+    */
+  val RoundingTolerance = 1e-12
+
+  /**
+    * The same rows with the same multiplicities, where floating-point values may differ by rounding. For output stored
+    * on another machine: the JIT computes `exp` and `log` with CPU-specific intrinsics, whose results differ in the
+    * last bit between x86-64 and arm64, so a probability stored on one is not reproduced bit for bit on the other.
+    * Everything that is not a floating-point value must be equal, and so must the schemas, up to nullability.
+    */
+  def assertSameRowsUpToRounding(expected: DataFrame, produced: DataFrame): Unit = {
+    assert(
+      nullable(expected.schema) == nullable(produced.schema),
+      s"Schemas differ beyond nullability: ${expected.schema} vs ${produced.schema}")
+    val extra = produced.collect().toBuffer
+    val missing = expected.collect().filter { row =>
+      val index = extra.indexWhere(candidate => roundingError(row, candidate).exists(_ <= RoundingTolerance))
+      if (index >= 0) extra.remove(index)
+      index < 0
+    }
+    def closest(row: Row): String = {
+      val candidates = extra.flatMap(candidate => roundingError(row, candidate).map(_ -> candidate))
+      if (candidates.isEmpty) {
+        s"The first missing row differs from every extra row in more than floating-point values: $row"
+      } else {
+        val (error, candidate) = candidates.minBy(_._1)
+        s"The first missing row is off by $error (tolerance $RoundingTolerance) from the closest extra row: " +
+          s"$row vs $candidate"
+      }
+    }
+    assert(
+      missing.isEmpty && extra.isEmpty,
+      s"${missing.length} expected rows are missing and ${extra.length} produced rows are extra." +
+        missing.headOption.map(row => s" ${closest(row)}").getOrElse(""))
+  }
+
+  /**
+    * The largest difference between the floating-point values of two rows (or of two values of a row), each relative
+    * to the larger magnitude of the pair and to 1; `None` if they differ in anything else.
+    */
+  private def roundingError(expected: Any, produced: Any): Option[Double] = (expected, produced) match {
+    case (e: Double, p: Double) => Some(relativeDifference(e, p))
+    case (e: Float, p: Float) => Some(relativeDifference(e.toDouble, p.toDouble))
+    case (e: Row, p: Row) => largestRoundingError(e.toSeq, p.toSeq)
+    case (e: Vector, p: Vector) => largestRoundingError(e.toArray, p.toArray)
+    case (e: scala.collection.Seq[_], p: scala.collection.Seq[_]) => largestRoundingError(e, p)
+    case (e: Array[_], p: Array[_]) => largestRoundingError(e, p)
+    case (e: scala.collection.Map[_, _], p: scala.collection.Map[_, _]) =>
+      val keys = e.keys.toSeq
+      if (e.keySet != p.keySet) None
+      else largestRoundingError(keys.map(e(_)), keys.map(p.asInstanceOf[scala.collection.Map[Any, Any]](_)))
+    case (e, p) => if (e == p) Some(0.0) else None
+  }
+
+  private def relativeDifference(expected: Double, produced: Double): Double = {
+    if (expected == produced || (expected.isNaN && produced.isNaN)) 0.0
+    else if (expected.isNaN || produced.isNaN || expected.isInfinite || produced.isInfinite) Double.PositiveInfinity
+    else math.abs(expected - produced) / math.max(1.0, math.max(math.abs(expected), math.abs(produced)))
+  }
+
+  private def largestRoundingError(
+      expected: scala.collection.Seq[Any],
+      produced: scala.collection.Seq[Any]): Option[Double] = {
+    if (expected.length != produced.length) None
+    else {
+      expected.zip(produced).foldLeft(Option(0.0)) {
+        case (largest, (e, p)) => largest.flatMap(soFar => roundingError(e, p).map(math.max(soFar, _)))
+      }
+    }
   }
 
   /** The same parameters and the same cross-validation models, recursively. */
