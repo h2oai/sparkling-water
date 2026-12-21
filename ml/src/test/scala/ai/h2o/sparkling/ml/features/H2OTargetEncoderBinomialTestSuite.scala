@@ -77,7 +77,7 @@ class H2OTargetEncoderBinomialTestSuite extends AnyFunSuite with Matchers with S
     val pipeline = new Pipeline().setStages(Array(targetEncoder))
 
     val model = pipeline.fit(trainingDataset)
-    val path = "build/ml/targetEncoder_save_load"
+    val path = "build/ml/targetEncoder_save_load_binomial"
     model.write.overwrite().save(path)
     val loadedModel = PipelineModel.load(path)
     val transformedTestingDataset = loadedModel.transform(testingDataset)
