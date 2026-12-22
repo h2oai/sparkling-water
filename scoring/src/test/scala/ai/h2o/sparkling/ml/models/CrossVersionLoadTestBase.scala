@@ -20,7 +20,7 @@ package ai.h2o.sparkling.ml.models
 import java.nio.charset.StandardCharsets
 import java.nio.file.{Files, Paths}
 
-import ai.h2o.sparkling.ScoringTestUtils.assertSameRows
+import ai.h2o.sparkling.ScoringTestUtils.assertSameRowsUpToRounding
 import ai.h2o.sparkling.SparkOnlyTestContext
 import ai.h2o.sparkling.ml.models.ScoringFixtures._
 import org.apache.spark.sql.DataFrame
@@ -38,7 +38,8 @@ abstract class CrossVersionLoadTestBase(fixtures: Seq[Fixture]) extends AnyFunSu
   private def assertStoredOutput(fixture: Fixture, produced: DataFrame): Unit = {
     val schemaJson = new String(Files.readAllBytes(Paths.get(fixture.schemaPath)), StandardCharsets.UTF_8)
     assert(produced.schema == DataType.fromJson(schemaJson), s"Output schema changed: ${produced.schema.prettyJson}")
-    assertSameRows(spark.read.parquet(fixture.expectedPath), produced)
+    // The predictions were stored on one CPU architecture and are reproduced on any: see assertSameRowsUpToRounding.
+    assertSameRowsUpToRounding(spark.read.parquet(fixture.expectedPath), produced)
   }
 
   fixtures.foreach { fixture =>

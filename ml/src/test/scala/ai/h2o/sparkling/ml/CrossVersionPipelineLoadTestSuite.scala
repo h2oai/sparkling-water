@@ -23,7 +23,7 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.{Files, Paths}
 import java.util.jar.JarFile
 
-import ai.h2o.sparkling.ScoringTestUtils.{assertSameModel, assertSameParams, assertSameRows}
+import ai.h2o.sparkling.ScoringTestUtils.{assertSameModel, assertSameParams, assertSameRowsUpToRounding}
 import ai.h2o.sparkling.SparkTestContext
 import ai.h2o.sparkling.ml.MLFixtures._
 import ai.h2o.sparkling.ml.algos.H2OGBM
@@ -68,7 +68,8 @@ class CrossVersionPipelineLoadTestSuite extends AnyFunSuite with SparkTestContex
   private def assertStoredOutput(fixture: Fixture, produced: DataFrame): Unit = {
     val schemaJson = new String(Files.readAllBytes(Paths.get(fixture.schemaPath)), StandardCharsets.UTF_8)
     assert(produced.schema == DataType.fromJson(schemaJson), s"Output schema changed: ${produced.schema.prettyJson}")
-    assertSameRows(spark.read.parquet(fixture.expectedPath), produced)
+    // The predictions were stored on one CPU architecture and are reproduced on any: see assertSameRowsUpToRounding.
+    assertSameRowsUpToRounding(spark.read.parquet(fixture.expectedPath), produced)
   }
 
   /** Param classes that need no fixture: their values JSON-encode as one scalar, or are never saved. */
