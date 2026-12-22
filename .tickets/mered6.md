@@ -3,6 +3,8 @@ id: mered6
 status: open
 type: bug
 effort: easy
+children:
+  - bilog3
 created: 2026-12-17T02:44:35Z
 ---
 # testMojoPredictions compares probabilities exactly; fails by 1 ULP on Apple Silicon
