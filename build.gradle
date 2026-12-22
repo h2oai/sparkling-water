@@ -168,6 +168,16 @@ configure(subprojects) { project ->
       mavenLocal()
     }
 
+    // H2O-3 Secure is not on Maven Central. Its artifacts, and only those, are resolved from the Maven repository
+    // published with the H2O-3 release.
+    def h2oReleaseDir = h2oMajorName == "master" ? "master" : "rel-${h2oMajorName}"
+    maven {
+      url "${h2oReleaseUrl}/${h2oReleaseDir}/${h2oBuild}/maven/repo/"
+      content {
+        includeVersionByRegex("ai\\.h2o", "h2o-.*", java.util.regex.Pattern.quote(h2oVersion))
+      }
+    }
+
     mavenCentral()
 
     // Public Sonatype repository
