@@ -152,16 +152,20 @@ version ${INSTALLED_SPARK_MAJOR_MINOR_VERSION}. Please ensure correct Spark is p
 export GREP_OPTIONS=
 # Version of this distribution
 PROP_FILE="$TOPDIR/gradle.properties"
+# Match only at the start of a line, so that a comment naming a property is not
+# read as its value.
 export VERSION
-VERSION=$(grep version "$PROP_FILE" | grep -v '#' | sed -e "s/.*=//" )
+VERSION=$(grep '^version=' "${PROP_FILE}" | sed -e "s/.*=//")
 export H2O_VERSION
-H2O_VERSION=$(grep h2oMajorVersion "$PROP_FILE" | sed -e "s/.*=//")
+H2O_VERSION=$(grep '^h2oMajorVersion=' "${PROP_FILE}" | sed -e "s/.*=//")
 export H2O_BUILD
-H2O_BUILD=$(grep h2oBuild "$PROP_FILE" | sed -e "s/.*=//")
+H2O_BUILD=$(grep '^h2oBuild=' "${PROP_FILE}" | sed -e "s/.*=//")
 export H2O_NAME
-H2O_NAME=$(grep h2oMajorName "$PROP_FILE" | sed -e "s/.*=//")
-export SPARK_VERSION=$(grep sparkVersion "$PROP_FILE" | sed -e "s/.*=//")
-SCALA_VERSION=$(grep scalaVersion "$PROP_FILE" | sed -e "s/.*=//" | cut -d . -f 1,2)
+H2O_NAME=$(grep '^h2oMajorName=' "${PROP_FILE}" | sed -e "s/.*=//")
+export SPARK_VERSION
+SPARK_VERSION=$(grep '^sparkVersion=' "${PROP_FILE}" | sed -e "s/.*=//")
+SCALA_VERSION=$(grep '^scalaVersion=' "${PROP_FILE}" | sed -e "s/.*=//" \
+  | cut -d . -f 1,2)
 # Fat jar for this distribution
 FAT_JAR="sparkling-water-assembly_$SCALA_VERSION-$VERSION-all.jar"
 export FAT_JAR_FILE="$TOPDIR/jars/$FAT_JAR"
