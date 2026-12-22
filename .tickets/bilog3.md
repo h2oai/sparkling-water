@@ -1,6 +1,6 @@
 ---
 id: bilog3
-status: in_progress
+status: closed
 type: bug
 effort: easy
 created: 2026-12-22T17:19:59Z
@@ -18,3 +18,7 @@ Verify: the three suites pass on Linux x86-64 and macOS arm64, and still fail wh
 ## Note 2026-12-22T17:20:15Z
 
 PR #5811 at effb2a6d5: full CI (Linux x86-64, both backends) passes, run 51070865275. Merge it before #5805, whose new checks fail on these 16 tests. The Python test, `testMojoPredictions`, is not covered and stays in `mered6`.
+
+## Note 2026-12-22T17:23:01Z
+
+Merged as d5a63bbe0 (#5811). Next: update #5805 with this fix and re-run its CI; the Python test stays in `mered6`.
