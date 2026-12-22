@@ -104,6 +104,19 @@ class ScoringTestUtilsTestSuite extends AnyFunSuite with SparkOnlyTestContext {
     assertDiffer(frame(row(1, 0.5)), frame(row(1, 0.5), row(1, 0.5)), "0 expected rows are missing and 1 produced rows")
   }
 
+  test("rows within the tolerance of more than one candidate are paired in any order") {
+    // 0.0 is within the tolerance of both produced values, 1.5e-12 of the first one only.
+    val expected = Seq(row(1, 0.0), row(1, 1.5 * RoundingTolerance))
+    val produced = Seq(row(1, 0.75 * RoundingTolerance), row(1, -0.75 * RoundingTolerance))
+    assertSameRowsUpToRounding(frame(expected: _*), frame(produced: _*))
+    assertSameRowsUpToRounding(frame(expected: _*), frame(produced.reverse: _*))
+    assertSameRowsUpToRounding(frame(expected.reverse: _*), frame(produced: _*))
+    assertDiffer(
+      frame(expected: _*),
+      frame(row(1, -0.75 * RoundingTolerance), row(1, -0.75 * RoundingTolerance)),
+      oneMissingOneExtra)
+  }
+
   test("schemas may differ in nullability only") {
     val notNullable = StructType(schema.fields.map(_.copy(nullable = false)))
     assertSameRowsUpToRounding(frame(row(1, 0.5)), spark.createDataFrame(Seq(row(1, 0.5)).asJava, notNullable))

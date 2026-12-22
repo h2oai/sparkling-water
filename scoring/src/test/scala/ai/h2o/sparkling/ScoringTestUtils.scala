@@ -58,7 +58,8 @@ object ScoringTestUtils {
   val RoundingTolerance = 1e-12
 
   /**
-    * The same rows with the same multiplicities, where floating-point values may differ by rounding. For output stored
+    * The same rows with the same multiplicities, where floating-point values may differ by rounding: every expected
+    * row is paired with a produced row of its own. For output stored
     * on another machine: the JIT computes `exp` and `log` with CPU-specific intrinsics, whose results differ in the
     * last bit between x86-64 and arm64, so a probability stored on one is not reproduced bit for bit on the other.
     * Everything that is not a floating-point value must be equal, and so must the schemas, up to nullability.
@@ -67,12 +68,25 @@ object ScoringTestUtils {
     assert(
       nullable(expected.schema) == nullable(produced.schema),
       s"Schemas differ beyond nullability: ${expected.schema} vs ${produced.schema}")
-    val extra = produced.collect().toBuffer
-    val missing = expected.collect().filter { row =>
-      val index = extra.indexWhere(candidate => roundingError(row, candidate).exists(_ <= RoundingTolerance))
-      if (index >= 0) extra.remove(index)
-      index < 0
+    val expectedRows = expected.collect()
+    val producedRows = produced.collect()
+    def same(e: Int, p: Int): Boolean =
+      roundingError(expectedRows(e), producedRows(p)).exists(_ <= RoundingTolerance)
+    // A maximum matching (augmenting paths), not the first fit: a row within the tolerance of two candidates must not
+    // take the only candidate of another row, or the outcome would depend on the order of the rows.
+    val expectedOf = Array.fill(producedRows.length)(-1)
+    def pair(e: Int, visited: scala.collection.mutable.Set[Int]): Boolean = producedRows.indices.exists { p =>
+      val free = !visited(p) && same(e, p) && {
+        visited += p
+        expectedOf(p) < 0 || pair(expectedOf(p), visited)
+      }
+      if (free) expectedOf(p) = e
+      free
     }
+    val missing = expectedRows.indices
+      .filterNot(pair(_, scala.collection.mutable.Set.empty[Int]))
+      .map(expectedRows(_))
+    val extra = producedRows.indices.filter(expectedOf(_) < 0).map(producedRows(_))
     def closest(row: Row): String = {
       val candidates = extra.flatMap(candidate => roundingError(row, candidate).map(_ -> candidate))
       if (candidates.isEmpty) {
