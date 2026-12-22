@@ -71,7 +71,7 @@ Rules for every step:
   later (5.12); evidence in `design/jdk21-spike-2026-11.md`.
   Verify: `design/adr/ADR-001-*.md` merged and linked from this plan.
 
-## Release track – 3.46.0.11, then H2O-3 Secure 3.48.0.1
+## Release track – 3.46.0.11, then H2O-3 Secure 3.48.0.2
 
 Runs now, between 1.9 and 1.10: two releases from `mm/refactoring` (Spark 3.5, Scala 2.12) before the rest of Phase 1
 changes user-facing behaviour. Each release is cut on its own `rel-3.*` branch (the release plugin requires it), so
@@ -101,11 +101,13 @@ its version commits and tag never land on `mm/refactoring`.
   - **R.4f Jenkins dry run** from `rel-3.46` with publishing off; build image still exists.
   - **R.4g Publish and verify:** Maven Central, PyPI, S3, GitHub release; the 0.2 scoring runner and the 0.2c
     Databricks check pass on the published artifacts.
-- **R.5 ADR-006 H2O-3 Secure 3.48.0.1.** Coordinates and repository, credentials, licensing and allowed publish
+- **R.5 ADR-006 H2O-3 Secure 3.48.** Coordinates and repository, credentials, licensing and allowed publish
   channels, Python/R client sources, certified Java versions; supersedes ADR-001 decisions 1 and 5 and step 5.12.
-- **R.6 H2O-3 Secure 3.48.0.1.** Dependency swap per ADR-006. Verify: as R.2 on Secure, plus the 0.3 Databricks
-  training suite on DBR 16.4 LTS.
-- **R.7 Release 3.48.0.1-1 (Spark 3.5).** As R.4 on branch `rel-3.48`, only on the channels ADR-006 allows.
+- **R.6 H2O-3 Secure 3.48.** Dependency swap per ADR-006: first the licensed 3.48.0.1, for development and tests
+  only, then 3.48.0.2 when it is released. Verify: as R.2 on Secure, plus the 0.3 Databricks training suite on
+  DBR 16.4 LTS.
+- **R.7 Release 3.48.0.2-1 (Spark 3.5).** As R.4 on branch `rel-3.48`, only on the channels ADR-006 allows. Waits for
+  H2O-3 Secure 3.48.0.2.
 
 ## Phase 1 – Shrink the surface (Spark 3.5 / Scala 2.12; `./gradlew build` green after every step)
 
@@ -322,8 +324,8 @@ blocking), then training lane (3.8–3.16, does not block scoring).
   scheduling) or Databricks autoscaling controls let the internal backend follow a changing cluster, which 0.3b showed
   it cannot; reuse the `SUITE=autoscale` probe. Outcome: keep fixed-size clusters, or follow-up tickets.
 - **5.12 H2O-3 Secure and Java 21** (ADR-001, ADR-006). The move to Secure itself is R.5–R.7; what is left here is
-  dropping `-allow_unsupported_java` if Secure certifies Java 21. Verify: 4.5 suites and the Databricks training suite
-  on the Secure build.
+  dropping `-allow_unsupported_java` if Secure certifies Java 21, expected in 3.48.0.2. Not needed if that is confirmed
+  before step 4.5. Verify: 4.5 suites and the Databricks training suite on the Secure build.
 
 ## Done when
 
