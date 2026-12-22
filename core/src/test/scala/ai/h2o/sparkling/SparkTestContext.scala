@@ -50,6 +50,9 @@ trait SparkTestContext extends BeforeAndAfterAll {
     super.beforeAll()
   }
 
+  // Separate ports for test classes that run in parallel
+  private def basePort: Int = 54321 + sys.props.getOrElse("org.gradle.test.worker", "0").toInt % 200 * 20
+
   def defaultSparkConf: SparkConf = {
     val clusterMode = sys.props.getOrElse("spark.ext.h2o.backend.cluster.mode", "internal")
     val clientIp = sys.props.getOrElse("H2O_CLIENT_IP", NetworkInit.findInetAddressForSelf().getHostAddress)
@@ -67,6 +70,7 @@ trait SparkTestContext extends BeforeAndAfterAll {
         .set("spark.ext.h2o.external.start.mode", "auto")
         .set("spark.ext.h2o.external.memory", "1G")
         .set("spark.ext.h2o.nthreads", "4")
+        .set("spark.ext.h2o.base.port", basePort.toString)
       conf
     })
   }
