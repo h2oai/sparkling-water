@@ -45,8 +45,9 @@ Sparkling Water provides 3 templates/modules:
    - ``aws_core_instance_count`` (optional) - Number of worker nodes. Defaults to ``2``.
    - ``aws_instance_type`` (optional) - type of EC2 instances. Defaults to ``m5.xlarge``.
    - ``sw_version`` (optional) - Sparkling Water version. Defaults to ``SUBST_SW_VERSION``.
-   - ``aws_s3_bucket_name`` (optional) - existing S3 bucket for scripts, logs and the notebook token, stored under ``sparkling-water/``. Defaults to creating a new bucket.
+   - ``aws_s3_bucket_name`` (optional) - existing S3 bucket for scripts, logs and the notebook token, stored under ``aws_s3_prefix``. Defaults to creating a new bucket.
    - ``aws_s3_bucket_region`` (optional) - region of ``aws_s3_bucket_name`` when it differs from ``aws_region``.
+   - ``aws_s3_prefix`` (optional) - key prefix in ``aws_s3_bucket_name``. Defaults to ``sparkling-water``. Use a different prefix for each deployment that shares a bucket, otherwise they overwrite and delete each other's files.
    - ``sw_package_url`` (optional) - Sparkling Water zip to install (``https://`` or ``s3://``). Defaults to the public release of ``sw_version``.
    - ``jupyter_name`` (optional) - User name for Jupyter Notebook. Defaults to ``admin``.
 
@@ -63,8 +64,9 @@ Sparkling Water provides 3 templates/modules:
    - ``aws_core_instance_count`` (optional) - Number of worker nodes. Defaults to ``2``.
    - ``aws_instance_type`` (optional) - type of EC2 instances. Defaults to ``m5.xlarge``.
    - ``sw_version`` (optional) - Sparkling Water version. Defaults to ``SUBST_SW_VERSION``.
-   - ``aws_s3_bucket_name`` (optional) - existing S3 bucket for scripts, logs and the notebook token, stored under ``sparkling-water/``. Defaults to creating a new bucket.
+   - ``aws_s3_bucket_name`` (optional) - existing S3 bucket for scripts, logs and the notebook token, stored under ``aws_s3_prefix``. Defaults to creating a new bucket.
    - ``aws_s3_bucket_region`` (optional) - region of ``aws_s3_bucket_name`` when it differs from ``aws_region``.
+   - ``aws_s3_prefix`` (optional) - key prefix in ``aws_s3_bucket_name``. Defaults to ``sparkling-water``. Use a different prefix for each deployment that shares a bucket, otherwise they overwrite and delete each other's files.
    - ``sw_package_url`` (optional) - Sparkling Water zip to install (``https://`` or ``s3://``). Defaults to the public release of ``sw_version``.
    - ``jupyter_name`` (optional) - User name for Jupyter Notebook. Defaults to ``admin``.
 

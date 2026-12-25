@@ -25,6 +25,7 @@ module "emr" {
   sw_package_url = var.sw_package_url
   aws_s3_bucket_name = var.aws_s3_bucket_name
   aws_s3_bucket_region = var.aws_s3_bucket_region
+  aws_s3_prefix = var.aws_s3_prefix
   aws_core_instance_count = var.aws_core_instance_count
   aws_instance_type = var.aws_instance_type
   aws_emr_version = var.aws_emr_version

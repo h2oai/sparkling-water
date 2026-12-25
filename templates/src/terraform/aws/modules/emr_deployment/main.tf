@@ -25,10 +25,10 @@ resource "aws_key_pair" "key" {
 }
 
 # A new bucket unless aws_s3_bucket_name names an existing one; in an existing bucket everything goes under
-# the sparkling-water/ prefix.
+# aws_s3_prefix, which has to be unique per deployment.
 locals {
   sw_bucket = var.aws_s3_bucket_name == "" ? aws_s3_bucket.sw_bucket[0].bucket : var.aws_s3_bucket_name
-  sw_prefix = var.aws_s3_bucket_name == "" ? "" : "sparkling-water/"
+  sw_prefix = var.aws_s3_bucket_name == "" ? "" : "${trim(var.aws_s3_prefix, "/")}/"
   sw_s3_base = "s3://${local.sw_bucket}/${local.sw_prefix}"
   sw_bucket_region = var.aws_s3_bucket_region == "" ? var.aws_region : var.aws_s3_bucket_region
 }
