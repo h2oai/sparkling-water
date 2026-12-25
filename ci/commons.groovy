@@ -225,6 +225,8 @@ def gitCommit(files, msg) {
 }
 
 def installDocker() {
+    // apt sources of these vendors fail `apt-get update` on the build agents
+    sh "sudo rm -f /etc/apt/sources.list.d/nvidia* /etc/apt/sources.list.d/cuda* /etc/apt/*/cloudera.*"
     sh "sudo apt-get update"
     sh "sudo apt -y install containerd"
     sh "sudo apt -y install docker.io"

@@ -1,8 +1,19 @@
 ##
 ## Input Variables
 ##
-variable "aws_access_key" {}
-variable "aws_secret_key" {}
+variable "aws_access_key" {
+  default = null
+}
+variable "aws_secret_key" {
+  default = null
+}
+variable "aws_session_token" {
+  default = null
+}
+variable "aws_tags" {
+  type = map(string)
+  default = {}
+}
 
 variable "aws_ssh_public_key" {
   default = ""
@@ -27,4 +38,24 @@ variable "sw_version" {
 }
 variable "jupyter_name" {
   default = "admin"
+}
+variable "sw_package_url" {
+  description = "Sparkling Water zip (https:// or s3://); empty means the public release of sw_version"
+  default = ""
+}
+variable "aws_s3_bucket_name" {
+  description = "Existing S3 bucket for scripts and logs (under aws_s3_prefix); empty creates a new bucket"
+  default = ""
+}
+variable "aws_s3_bucket_region" {
+  description = "Region of aws_s3_bucket_name; empty means aws_region"
+  default = ""
+}
+variable "aws_s3_prefix" {
+  description = "Key prefix in aws_s3_bucket_name; must be unique for each deployment that shares the bucket"
+  default = "sparkling-water"
+  validation {
+    condition = trim(var.aws_s3_prefix, "/") != ""
+    error_message = "The aws_s3_prefix value must not be empty."
+  }
 }

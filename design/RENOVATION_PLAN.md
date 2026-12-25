@@ -92,6 +92,8 @@ its version commits and tag never land on `mm/refactoring`.
   release runs from `rel-3.46`.
   - **R.4a Release prep.** `version=3.46.0.11-1-SNAPSHOT`, changelog with known issues (Spark 2.3–3.4 dropped,
     ADR-002), port `d2077ccf8`, EMR 7.x version, k8s image Java tag, Python 3.9+ env in `ci/Jenkinsfile-release`.
+  - **R.4a1 EMR Terraform templates.** Pin the AWS provider (6.x rejects ClassicLink) and accept SSO session
+    credentials. A real EMR run is blocked by the developer account's SCP.
   - **R.4b Maven Central via the Central Portal.** The publish scripts still call the shut-down OSSRH and ignore
     curl errors.
   - **R.4c Release-candidate tests.** PySparkling unit tests (after the local venv fix 1.11c), `integTest`, external

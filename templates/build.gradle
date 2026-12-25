@@ -27,6 +27,7 @@ task substituteTerraform() {
     def tfBaseDir = "${project.buildDir.toString()}/terraform/aws/"
     def tfScripts = [
       "${tfBaseDir}/variables.tf",
+      "${tfBaseDir}/modules/emr/variables.tf",
       "${tfBaseDir}/modules/emr_deployment/variables.tf",
       "${tfBaseDir}/modules/emr_deployment/main.tf"
     ]
