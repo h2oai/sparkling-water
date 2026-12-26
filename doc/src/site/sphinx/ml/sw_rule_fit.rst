@@ -61,8 +61,8 @@ in Sparkling Water in both languages. See also :ref:`parameters_H2ORuleFit` and 
         By default, the ``H2ORuleFit`` algorithm distinguishes between a classification and regression problem based on the type of
         the label column of the training dataset. If the label column is a string column, a classification model will be trained.
         If the label column is a numeric column, a regression model will be trained. If you don't want be worried about
-        column data types, you can explicitly identify the problem by using ``ai.h2o.sparkling.ml.algos.classification.H2OH2ORuleFitClassifier``
-        or ``ai.h2o.sparkling.ml.algos.regression.H2OH2ORuleFitRegressor`` instead.
+        column data types, you can explicitly identify the problem by using ``ai.h2o.sparkling.ml.algos.classification.H2ORuleFitClassifier``
+        or ``ai.h2o.sparkling.ml.algos.regression.H2ORuleFitRegressor`` instead.
 
         Get trained rules
 

@@ -406,7 +406,7 @@ Additional Resources
 
 - `Main documentation site <http://docs.h2o.ai>`__
 - `H2O.ai website <http://h2o.ai>`__
-- `Example code <https://github.com/h2oai/sparkling-water/blob/master/r/src/inst/examples/example_rsparkling.R>`__
+- `Example code <https://github.com/h2oai/sparkling-water/blob/master/r/src/inst/examples/simple_start_demo.R>`__
 - `Troubleshooting RSparkling on Windows <http://docs.h2o.ai/sparkling-water/master/bleeding-edge/doc/deployment/rsparkling_on_windows.html>`__
 
 If you are new to H2O for machine learning, we recommend you start with:
