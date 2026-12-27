@@ -3,8 +3,13 @@
 ##
 provider "aws" {
   region = var.aws_region
+  # null credentials fall back to the default chain (AWS_PROFILE, SSO, environment, instance role)
   access_key = var.aws_access_key
   secret_key = var.aws_secret_key
+  token = var.aws_session_token
+  default_tags {
+    tags = var.aws_tags
+  }
 }
 
 data "aws_vpc" "main" {

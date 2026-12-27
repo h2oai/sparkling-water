@@ -9,7 +9,6 @@ properties(
         [
                 parameters(
                         [booleanParam(name: 'wasH2OUpgraded', defaultValue: true, description: "True if H2O was upgraded in this release or not"),
-                         booleanParam(name: 'updateChangeLog', defaultValue: true, description: "Update change log"),
                          string(name: 'releaseFor', defaultValue: 'all', description: "For which Spark Major version" +
                                  " do a release. By default, do release for all supported released versions"),
                          booleanParam(name: 'buildConda', defaultValue: true, description: 'Build Conda'),
@@ -115,10 +114,6 @@ def currentDate() {
     return sdf.format(date)
 }
 
-def prepareReleaseNotes(sparkMajorVersions, commons) {
-    // TODO https://github.com/h2oai/sparkling-water/issues/5650
-}
-
 def updateNexRelVersion(params, commons) {
     commons.withGitPushCredentials {
         def version = getVersionNoSuffix()
@@ -156,18 +151,6 @@ node("regular") {
         config["commons"] = commons
         config["kubernetesSupported"] = commons.isKubernetesSupported(getKubernetesBoundaryVersion(), version)
         parallelStages["Spark ${version}"] = getParallelStageDefinition(config.clone())
-    }
-
-    stage('Update Change Log') {
-        if (params.updateChangeLog.toBoolean()) {
-            commons.withSparklingWaterDockerImage {
-                ansiColor('xterm') {
-                    timestamps {
-                        prepareReleaseNotes(sparkMajorVersions, commons)
-                    }
-                }
-            }
-        }
     }
 
     parallel(parallelStages)
@@ -210,7 +193,7 @@ def buildConda() {
                         for (pyVersion in pythonVersions) {
                             sh """ 
                                . ~/miniconda/etc/profile.d/conda.sh 
-                               conda activate sw_env_python3.6
+                               conda activate sw_env_python3.11
     
                                conda build ${packageDetails.name} --output-folder "." --no-anaconda-upload --py ${pyVersion}
     
@@ -282,7 +265,7 @@ def publishToPipy() {
                         params.commons.withPipyCredentials {
                             sh """
                                . ~/miniconda/etc/profile.d/conda.sh
-                               conda activate sw_env_python3.6
+                               conda activate sw_env_python3.11
                                python setup.py sdist
                                twine upload dist/* -u $PIPY_USERNAME -p $PIPY_PASSWORD
                                conda deactivate

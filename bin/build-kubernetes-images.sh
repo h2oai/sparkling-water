@@ -37,11 +37,16 @@ if [ "$1" = "external-backend" ]; then
   exit 0
 fi
 
+# Base JVM image of the Spark images. Docker Hub no longer serves the openjdk images, and the CI image
+# (ci/build.gradle) rewrites Spark's Dockerfile to openjdk, so build from a copy pinned to eclipse-temurin.
+JAVA_IMAGE_TAG=11-jre-jammy
 (cd "$SPARK_HOME" && \
+ TMP_SPARK_DOCKERFILE=$(mktemp) && \
  TMP_SPARK_R_DOCKERFILE=$(mktemp) && \
- sed  "s/apt-key adv --keyserver keys.gnupg.net --recv-key 'E19F5F87128899B192B1A2C2AD5F960A256A04AF'/apt-key adv --keyserver keyserver.ubuntu.com --recv-key FCAE2A0E115C3D8A/g" ./kubernetes/dockerfiles/spark/bindings/R/Dockerfile >> "$TMP_SPARK_R_DOCKERFILE" && \
- ./bin/docker-image-tool.sh -t "$INSTALLED_SPARK_FULL_VERSION" -p ./kubernetes/dockerfiles/spark/bindings/python/Dockerfile -R "$TMP_SPARK_R_DOCKERFILE" -b java_image_tag=11-jre-slim-buster build && \
- rm "$TMP_SPARK_R_DOCKERFILE")
+ sed -E 's#^FROM (openjdk|eclipse-temurin):#FROM eclipse-temurin:#' ./kubernetes/dockerfiles/spark/Dockerfile > "$TMP_SPARK_DOCKERFILE" && \
+ sed  "s/apt-key adv --keyserver keys.gnupg.net --recv-key 'E19F5F87128899B192B1A2C2AD5F960A256A04AF'/apt-key adv --keyserver keyserver.ubuntu.com --recv-key FCAE2A0E115C3D8A/g" ./kubernetes/dockerfiles/spark/bindings/R/Dockerfile > "$TMP_SPARK_R_DOCKERFILE" && \
+ ./bin/docker-image-tool.sh -t "$INSTALLED_SPARK_FULL_VERSION" -f "$TMP_SPARK_DOCKERFILE" -p ./kubernetes/dockerfiles/spark/bindings/python/Dockerfile -R "$TMP_SPARK_R_DOCKERFILE" -b java_image_tag="$JAVA_IMAGE_TAG" build && \
+ rm "$TMP_SPARK_DOCKERFILE" "$TMP_SPARK_R_DOCKERFILE")
 
 if [ "$1" = "scala" ]; then
   cp "$K8DIR/Dockerfile-Scala" "$WORKDIR"
