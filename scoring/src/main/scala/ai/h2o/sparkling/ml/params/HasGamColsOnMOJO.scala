@@ -27,6 +27,9 @@ trait HasGamColsOnMOJO extends ParameterConstructorMethods with SpecificMOJOPara
     doc = "Arrays of predictor column names for gam for smoothers using single or " +
       "multiple predictors like {{'c1'},{'c2','c3'},{'c4'},...}")
 
+  // A MOJO written by an older H2O-3 may lack the parameter.
+  setDefault(gamCols -> null)
+
   def getGamCols(): Array[Array[String]] = $(gamCols)
 
   override private[sparkling] def setSpecificParams(h2oMojo: MojoModel): Unit = {

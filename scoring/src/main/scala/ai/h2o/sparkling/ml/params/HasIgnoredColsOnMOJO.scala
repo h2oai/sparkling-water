@@ -24,6 +24,9 @@ import org.apache.spark.expose.Logging
 trait HasIgnoredColsOnMOJO extends ParameterConstructorMethods with SpecificMOJOParameters with Logging {
   private val ignoredCols = nullableStringArrayParam("ignoredCols", "Names of columns to ignore for training.")
 
+  // A MOJO written by an older H2O-3 may lack the parameter.
+  setDefault(ignoredCols -> null)
+
   def getIgnoredCols(): Array[String] = $(ignoredCols)
 
   override private[sparkling] def setSpecificParams(h2oMojo: MojoModel): Unit = {
