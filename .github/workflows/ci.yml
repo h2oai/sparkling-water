@@ -1,0 +1,177 @@
+name: CI
+run-name: >-
+  ${{ github.event_name == 'pull_request'
+  && format('PR #{0}: {1}', github.event.pull_request.number, github.event.pull_request.title)
+  || format('{0} ({1})', github.ref_name, github.event_name) }}
+
+# Replaces ci/Jenkinsfile. Every run builds all Spark versions. What it tests depends on the event:
+#   quick  pull requests, pushes to master: default Spark, internal backend, oldest and newest Python
+#   full   merge queue, rel-* branches, weekly, manual runs: every Spark, Python and backend
+#   none   only .md and .rst files changed
+# For a full run on a pull request, add the full-ci label and re-run the workflow.
+
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [master, "rel-*"]
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      spark:
+        description: Spark versions to test, separated by spaces. Leave empty for all.
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  prepare:
+    name: Choose what to test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      tests: ${{ steps.plan.outputs.tests }}
+      build_spark: ${{ steps.plan.outputs.build_spark }}
+      test_spark: ${{ steps.plan.outputs.test_spark }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Choose the Spark versions and tests
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
+          SPARK_INPUT: ${{ inputs.spark }}
+        run: bash .github/scripts/ci_plan.sh
+
+      - name: Report skipped licence tests
+        if: steps.plan.outputs.tests != 'none'
+        env:
+          DRIVERLESS_AI_LICENSE_KEY: ${{ secrets.DRIVERLESS_AI_LICENSE_KEY }}
+        run: |
+          if [ -z "$DRIVERLESS_AI_LICENSE_KEY" ]; then
+            echo "::notice::DRIVERLESS_AI_LICENSE_KEY isn't available, so the MOJO pipeline tests are skipped."
+          fi
+
+      - name: Set up build tools
+        if: steps.plan.outputs.tests == 'full'
+        uses: ./.github/actions/setup-build
+        with:
+          spark-version: ${{ steps.plan.outputs.default_spark }}
+
+      - name: Download Hadoop and the H2O driver
+        if: steps.plan.outputs.tests == 'full'
+        uses: ./.github/actions/setup-hadoop
+        with:
+          start: "false"
+
+  build:
+    name: Build and lint (Spark ${{ matrix.spark }})
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        spark: ${{ fromJSON(needs.prepare.outputs.build_spark) }}
+    env:
+      SPARK: ${{ matrix.spark }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate the Gradle wrapper
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb  # v6.5.0
+
+      - name: Set up build tools
+        id: setup
+        uses: ./.github/actions/setup-build
+        with:
+          spark-version: ${{ matrix.spark }}
+
+      - name: Set up R
+        uses: ./.github/actions/setup-r
+
+      - name: Set up Spark
+        uses: ./.github/actions/setup-spark
+        with:
+          spark-version: ${{ matrix.spark }}
+
+      - name: Build all modules, check formatting and dependency licences
+        run: ./gradlew build -x check spotlessCheck "-Pspark=$SPARK"
+
+      - name: Download test dependencies
+        if: steps.setup.outputs.gradle-cache-hit != 'true'
+        run: ./gradlew resolveDependencies "-Pspark=$SPARK"
+
+      - name: Save Gradle dependencies
+        if: steps.setup.outputs.gradle-cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: ${{ steps.setup.outputs.gradle-cache-key }}
+
+      - name: Upload the dependency licence report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: dependency-licences-spark-${{ matrix.spark }}
+          path: assembly/build/reports/dependency-license/
+          retention-days: 30
+
+  test:
+    name: Spark ${{ matrix.spark }} tests
+    needs: prepare
+    if: needs.prepare.outputs.tests != 'none'
+    strategy:
+      fail-fast: false
+      matrix:
+        spark: ${{ fromJSON(needs.prepare.outputs.test_spark) }}
+    uses: ./.github/workflows/_spark-tests.yml
+    with:
+      spark: ${{ matrix.spark }}
+      full: ${{ needs.prepare.outputs.tests == 'full' }}
+    secrets:
+      DRIVERLESS_AI_LICENSE_KEY: ${{ secrets.DRIVERLESS_AI_LICENSE_KEY }}
+
+  # The one check to require in branch protection.
+  ci-passed:
+    name: CI passed
+    if: always()
+    needs: [prepare, build, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check that every job succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          TESTS: ${{ needs.prepare.outputs.tests }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          jq -e --arg tests "$TESTS" 'to_entries | all(.[];
+            .value.result == "success" or
+            (.key == "test" and $tests == "none" and .value.result == "skipped"))' <<< "$NEEDS"
