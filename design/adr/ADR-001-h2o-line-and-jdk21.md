@@ -1,6 +1,6 @@
 # ADR-001: H2O-3 line and JDK 21
 
-- Status: accepted
+- Status: accepted; decisions 1 and 5 superseded by [ADR-006](ADR-006-h2o-3-secure.md)
 - Date: 2026-11-29
 - Context documents: `design/RENOVATION_GOAL_SPARK_4.x.md` (section 1, H2O-3 availability, risks),
   `design/jdk21-spike-2026-11.md`, [ADR-005](ADR-005-supported-databricks-mode.md), `design/RENOVATION_PLAN.md`
