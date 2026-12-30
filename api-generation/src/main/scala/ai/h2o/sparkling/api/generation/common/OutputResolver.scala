@@ -18,8 +18,19 @@
 package ai.h2o.sparkling.api.generation.common
 
 import water.api.API
+import water.api.schemas3.ModelMetricsBaseV3
 
 trait OutputResolver {
+
+  /**
+    * An output holding model metrics. H2OMOJOModel exposes training_metrics, validation_metrics and
+    * cross_validation_metrics as a map of the metrics of the Double type and as a strongly typed object. The templates
+    * expose every other output of this type the same way.
+    */
+  def isMetricsOutput(output: Parameter): Boolean = classOf[ModelMetricsBaseV3[_, _]].isAssignableFrom(output.dataType)
+
+  def metricsObjectName(output: Parameter): String = output.swName + "Object"
+
   def resolveOutputs(outputSubstitutionContext: ModelOutputSubstitutionContext): Seq[Parameter] = {
     val h2oSchemaClass = outputSubstitutionContext.h2oSchemaClass
 

@@ -247,3 +247,32 @@ def testH2OGLMClassifierBehavesDiffenrentlyThanH2OGLMRegressor(prostateDataset):
     classificationDataset = classificationModel.transform(testingDataset).drop("detailed_prediction")
 
     unit_test_utils.assert_data_frames_have_different_values(regressionDataset, classificationDataset)
+
+
+def createBinomialGLMWithOffset(removeOffsetEffects):
+    return H2OGLM(seed=1, family="binomial", alphaValue=[0.0], lambdaValue=[0.0], nfolds=3, offsetCol="OFFSET",
+                  featuresCols=["AGE", "RACE", "PSA", "VOL", "GLEASON"], labelCol="CAPSULE",
+                  removeOffsetEffects=removeOffsetEffects)
+
+
+def testCrossValidationMetricsOfUnrestrictedModelWhenOffsetEffectsAreRemoved(prostateDataset):
+    dataset = prostateDataset.withColumn("OFFSET", col("DPROS") / 10.0)
+    model = createBinomialGLMWithOffset(removeOffsetEffects=True).fit(dataset)
+
+    metrics = model.getCrossValidationMetricsUnrestrictedModel()
+    metricsObject = model.getCrossValidationMetricsUnrestrictedModelObject()
+
+    assert type(metricsObject).__name__ == "H2OBinomialGLMMetrics"
+    assert metrics.keys() == model.getCrossValidationMetrics().keys()
+    assert metrics["AUC"] == metricsObject.getAUC()
+    restrictedDeviance = model.getCrossValidationMetricsObject().getResidualDeviance()
+    assert metricsObject.getResidualDeviance() != restrictedDeviance
+
+
+def testNoCrossValidationMetricsOfUnrestrictedModelWhenOffsetEffectsAreKept(prostateDataset):
+    dataset = prostateDataset.withColumn("OFFSET", col("DPROS") / 10.0)
+    model = createBinomialGLMWithOffset(removeOffsetEffects=False).fit(dataset)
+
+    assert model.getCrossValidationMetrics() != {}
+    assert model.getCrossValidationMetricsUnrestrictedModel() == {}
+    assert model.getCrossValidationMetricsUnrestrictedModelObject() is None

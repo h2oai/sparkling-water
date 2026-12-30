@@ -17,7 +17,7 @@ ext {
   pkgDir = file("$buildDir/pkg")
   distDir = file("$buildDir/dist")
   condaDir = file("$buildDir/conda/h2o_pysparkling_${sparkMajorVersion}")
-  wheelFile = file("${rootDir}/.gradle/wheels/h2o-${h2oMajorVersion}.${h2oBuild}-py2.py3-none-any.whl")
+  wheelFile = file("${rootDir}/.gradle/wheels/h2o-${h2oMajorVersion}.${h2oBuild}-py3-none-any.whl")
 }
 
 // Define the environment required to run tests
@@ -78,8 +78,9 @@ task createVersionFile {
 // Represents a location of H2O Wheel Package
 //
 def h2oPythonWheelPackageLocation() {
-  def suffix = "${h2oBuild}/Python/h2o-${h2oMajorVersion}.${h2oBuild}-py2.py3-none-any.whl"
-  def prefix = "http://h2o-release.s3.amazonaws.com/h2o"
+  // H2O-3 wheels are py3-only since 3.48.
+  def suffix = "${h2oBuild}/Python/h2o-${h2oMajorVersion}.${h2oBuild}-py3-none-any.whl"
+  def prefix = h2oReleaseUrl
   if (h2oMajorName == "master") {
     return "${prefix}/master/${suffix}"
   } else {
@@ -87,13 +88,32 @@ def h2oPythonWheelPackageLocation() {
   }
 }
 
-static def downloadH2OWheel(String url, File out) {
+static def sha256(File file) {
+  def digest = java.security.MessageDigest.getInstance("SHA-256")
+  file.eachByte(1024 * 1024) { buffer, length -> digest.update(buffer, 0, length) }
+  return digest.digest().encodeHex().toString()
+}
+
+//
+// Downloads the H2O Wheel Package unless it is already present and verifies its content. A wheel of H2O-3 master
+// changes with every build and has no expected checksum.
+//
+static def downloadH2OWheel(String url, File out, String expectedSha256) {
   if (!out.parentFile.exists()) {
     out.parentFile.mkdirs()
   }
 
   if (!out.exists()) {
     new URL(url).withInputStream { i -> out.withOutputStream { it << i } }
+  }
+
+  if (expectedSha256 != null) {
+    def actualSha256 = sha256(out)
+    if (actualSha256 != expectedSha256) {
+      out.delete()
+      throw new GradleException("The H2O Python wheel from ${url} has the SHA-256 ${actualSha256}, " +
+      "but h2oPythonWheelSha256 in gradle.properties is ${expectedSha256}.")
+    }
   }
 }
 
@@ -107,7 +127,8 @@ task checkPythonEnv {
     def H2O_DRIVER_JAR = System.getenv("H2O_DRIVER_JAR")
 
     if (H2O_HOME == null) {
-      downloadH2OWheel(h2oPythonWheelPackageLocation(), wheelFile)
+      def expectedSha256 = h2oMajorName == "master" ? null : h2oPythonWheelSha256
+      downloadH2OWheel(h2oPythonWheelPackageLocation(), wheelFile, expectedSha256)
     } else {
       logger.info("Using \"H2O_HOME\" to specify H2O python package location!")
     }

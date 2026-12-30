@@ -18,9 +18,12 @@
 package ai.h2o.sparkling.ml.algos
 
 import ai.h2o.sparkling.ml.internals.H2OModel
+import ai.h2o.sparkling.ml.metrics.H2OBinomialGLMMetrics
+import ai.h2o.sparkling.ml.models.H2OGLMMOJOModel
 import ai.h2o.sparkling.{SharedH2OTestContext, TestUtils}
 import org.apache.spark.ml.{Pipeline, PipelineModel}
 import org.apache.spark.sql.SparkSession
+import org.apache.spark.sql.functions.col
 import org.apache.spark.sql.types.IntegerType
 import org.junit.runner.RunWith
 import org.scalatest.funsuite.AnyFunSuite
@@ -124,5 +127,52 @@ class H2OGLMTestSuite extends AnyFunSuite with Matchers with SharedH2OTestContex
     dataset.schema.fields.find(_.name == "CAPSULE").get.dataType shouldEqual IntegerType
     model.getFamily() shouldEqual "binomial"
     first should not equal second
+  }
+
+  private def binomialGLMWithOffset(): H2OGLM = {
+    new H2OGLM()
+      .setSeed(1)
+      .setFamily("binomial")
+      .setAlphaValue(Array(0.0))
+      .setLambdaValue(Array(0.0))
+      .setNfolds(3)
+      .setOffsetCol("OFFSET")
+      .setFeaturesCols("AGE", "RACE", "PSA", "VOL", "GLEASON")
+      .setLabelCol("CAPSULE")
+  }
+
+  private lazy val datasetWithOffset = dataset.withColumn("OFFSET", col("DPROS") / 10.0)
+
+  test("H2OGLM exposes cross-validation metrics of the unrestricted model when offset effects are removed") {
+    val model = binomialGLMWithOffset().setRemoveOffsetEffects(true).fit(datasetWithOffset)
+
+    val unrestrictedMetrics = model.getCrossValidationMetricsUnrestrictedModel()
+    val unrestrictedMetricsObject = model.getCrossValidationMetricsUnrestrictedModelObject()
+
+    unrestrictedMetricsObject shouldBe a[H2OBinomialGLMMetrics]
+    val unrestrictedDeviance = unrestrictedMetricsObject.asInstanceOf[H2OBinomialGLMMetrics].getResidualDeviance()
+    val restrictedDeviance =
+      model.getCrossValidationMetricsObject().asInstanceOf[H2OBinomialGLMMetrics].getResidualDeviance()
+    unrestrictedDeviance should not equal restrictedDeviance
+
+    unrestrictedMetrics.keySet shouldEqual model.getCrossValidationMetrics().keySet
+    unrestrictedMetrics("AUC") shouldEqual unrestrictedMetricsObject.asInstanceOf[H2OBinomialGLMMetrics].getAUC()
+
+    val path = "ml/build/glm_model_with_unrestricted_metrics"
+    model.write.overwrite().save(path)
+    val loadedModel = H2OGLMMOJOModel.load(path)
+    loadedModel.getCrossValidationMetricsUnrestrictedModel() shouldEqual unrestrictedMetrics
+    loadedModel
+      .getCrossValidationMetricsUnrestrictedModelObject()
+      .asInstanceOf[H2OBinomialGLMMetrics]
+      .getResidualDeviance() shouldEqual unrestrictedDeviance
+  }
+
+  test("H2OGLM has no cross-validation metrics of the unrestricted model when offset effects are kept") {
+    val model = binomialGLMWithOffset().fit(datasetWithOffset)
+
+    model.getCrossValidationMetrics() should not be empty
+    model.getCrossValidationMetricsUnrestrictedModel() shouldBe empty
+    model.getCrossValidationMetricsUnrestrictedModelObject() shouldBe null
   }
 }
